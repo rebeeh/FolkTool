@@ -109,7 +109,7 @@ class S {
   String get step1Desc => Intl.message('Select file and execute patch', name: 'step1Desc', desc: '', args: []);
   String get step2 => Intl.message('Step 2: Save Patched File', name: 'step2', desc: '', args: []);
   String get step2Desc => Intl.message('Confirm patched file is saved', name: 'step2Desc', desc: '', args: []);
-  String get step3 => Intl.message('Step 3: Enter Fastboot', name: 'step3Desc', desc: '', args: []);
+  String get step3 => Intl.message('Step 3: Enter Fastboot', name: 'step3', desc: '', args: []);
   String get step3Desc => Intl.message('Reboot device to Fastboot mode', name: 'step3Desc', desc: '', args: []);
   String get step4 => Intl.message('Step 4: Flash boot.img', name: 'step4', desc: '', args: []);
   String get step4Desc => Intl.message('Flash patched file to device', name: 'step4Desc', desc: '', args: []);
