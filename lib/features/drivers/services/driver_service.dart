@@ -2,7 +2,10 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import '../../../core/l10n/l10n_helper.dart';
 import '../../../core/process/process_runner.dart';
+
+enum DriverTrustTier { officialSigned, legacySha1, unsignedBlocked }
 
 class DriverInfo {
   final String name;
@@ -13,6 +16,7 @@ class DriverInfo {
   final String supportedModes;
   final String? officialUrl;
   final bool isExternalOfficialDownload;
+  final DriverTrustTier trustTier;
 
   const DriverInfo({
     required this.name,
@@ -23,6 +27,7 @@ class DriverInfo {
     required this.supportedModes,
     this.officialUrl,
     this.isExternalOfficialDownload = false,
+    this.trustTier = DriverTrustTier.unsignedBlocked,
   });
 }
 
@@ -65,8 +70,8 @@ class DriverService {
   DriverService({
     ProcessRunner? processRunner,
     Future<String> Function(String executableName)? driverPathOverride,
-  })  : _processRunner = processRunner ?? const DefaultProcessRunner(),
-        _driverPathOverride = driverPathOverride;
+  }) : _processRunner = processRunner ?? const DefaultProcessRunner(),
+       _driverPathOverride = driverPathOverride;
 
   static const DriverInfo samsungDriver = DriverInfo(
     name: 'Samsung USB Driver for Mobile Phones',
@@ -78,6 +83,7 @@ class DriverService {
     supportedModes: 'ADB / MTP / Download Mode',
     officialUrl: 'https://developer.samsung.com/android-usb-driver',
     isExternalOfficialDownload: true,
+    trustTier: DriverTrustTier.officialSigned,
   );
 
   static const List<DriverInfo> drivers = [
@@ -88,6 +94,7 @@ class DriverService {
       icon: 'memory',
       publisher: 'Kingsoft-wrapped Fastboot Driver (Legacy SHA-1, 64-bit)',
       supportedModes: 'Fastboot (64-bit)',
+      trustTier: DriverTrustTier.legacySha1,
     ),
     DriverInfo(
       name: 'qualcommDriver32',
@@ -96,6 +103,7 @@ class DriverService {
       icon: 'memory',
       publisher: 'Kingsoft-wrapped Fastboot Driver (Legacy SHA-1, 32-bit)',
       supportedModes: 'Fastboot (32-bit)',
+      trustTier: DriverTrustTier.legacySha1,
     ),
     DriverInfo(
       name: 'mediatekDriver',
@@ -104,6 +112,7 @@ class DriverService {
       icon: 'developer_board',
       publisher: 'MediaTek Inc. (Bundled, Unsigned)',
       supportedModes: 'ADB / Fastboot / VCOM',
+      trustTier: DriverTrustTier.unsignedBlocked,
     ),
     DriverInfo(
       name: 'oneplusAdbDriver',
@@ -112,6 +121,7 @@ class DriverService {
       icon: 'phone_android',
       publisher: 'OnePlus Technology (Bundled, Unsigned)',
       supportedModes: 'ADB / Fastboot',
+      trustTier: DriverTrustTier.unsignedBlocked,
     ),
     DriverInfo(
       name: 'oppoAdbDriver',
@@ -120,6 +130,7 @@ class DriverService {
       icon: 'smartphone',
       publisher: 'Guangdong OPPO Mobile Telecommunications Corp., Ltd.',
       supportedModes: 'ADB / Fastboot',
+      trustTier: DriverTrustTier.officialSigned,
     ),
   ];
 
@@ -163,19 +174,15 @@ class DriverService {
       );
     }
     try {
-      final result = await _processRunner.run(
-        'powershell',
-        [
-          '-NoProfile',
-          '-NonInteractive',
-          '-Command',
-          r'$sig = Get-AuthenticodeSignature -LiteralPath $args[0]; '
-              r'$alg = if ($sig.SignerCertificate) { $sig.SignerCertificate.SignatureAlgorithm.FriendlyName } else { "" }; '
-              r'Write-Output "$($sig.Status)|$($sig.SignerCertificate.Subject)|$alg"',
-          filePath,
-        ],
-        timeout: const Duration(seconds: 15),
-      );
+      final result = await _processRunner.run('powershell', [
+        '-NoProfile',
+        '-NonInteractive',
+        '-Command',
+        r'$sig = Get-AuthenticodeSignature -LiteralPath $args[0]; '
+            r'$alg = if ($sig.SignerCertificate) { $sig.SignerCertificate.SignatureAlgorithm.FriendlyName } else { "" }; '
+            r'Write-Output "$($sig.Status)|$($sig.SignerCertificate.Subject)|$alg"',
+        filePath,
+      ], timeout: const Duration(seconds: 15));
       if (result.exitCode != 0) {
         return const DriverSignatureResult(
           checked: true,
@@ -193,8 +200,9 @@ class DriverService {
         isValid: status == 'Valid',
         status: status,
         signer: (signer != null && signer.isNotEmpty) ? signer : null,
-        signatureAlgorithm:
-            (sigAlg != null && sigAlg.isNotEmpty) ? sigAlg : null,
+        signatureAlgorithm: (sigAlg != null && sigAlg.isNotEmpty)
+            ? sigAlg
+            : null,
       );
     } catch (e) {
       return DriverSignatureResult(
@@ -218,9 +226,9 @@ class DriverService {
       final file = File(driverPath);
 
       if (!await file.exists()) {
-        return const DriverInstallResult(
+        return DriverInstallResult(
           launched: false,
-          errorMessage: 'Driver executable not found after extraction.',
+          errorMessage: appL10n.driverErrNotFound,
         );
       }
 
@@ -232,28 +240,23 @@ class DriverService {
         return DriverInstallResult(
           launched: false,
           signature: sig,
-          errorMessage:
-              'Authenticode signature status is "${sig.status}". Refusing to run unverified installer automatically.',
+          errorMessage: appL10n.driverErrSignatureBlocked(sig.status),
         );
       }
 
       final result = isWindows
-          ? await _processRunner.run(
-              'powershell',
-              [
-                '-NoProfile',
-                '-NonInteractive',
-                '-Command',
-                r'try { '
-                    r'$p = Start-Process -FilePath $args[0] -Verb RunAs -Wait -PassThru -ErrorAction Stop; '
-                    r'if ($null -eq $p) { exit 1 }; exit $p.ExitCode '
-                    r'} catch [System.ComponentModel.Win32Exception] { '
-                    r'if ($_.Exception.NativeErrorCode -ne 0) { exit $_.Exception.NativeErrorCode }; '
-                    r'exit 1 }',
-                driverPath,
-              ],
-              timeout: const Duration(minutes: 10),
-            )
+          ? await _processRunner.run('powershell', [
+              '-NoProfile',
+              '-NonInteractive',
+              '-Command',
+              r'try { '
+                  r'$p = Start-Process -FilePath $args[0] -Verb RunAs -Wait -PassThru -ErrorAction Stop; '
+                  r'if ($null -eq $p) { exit 1 }; exit $p.ExitCode '
+                  r'} catch [System.ComponentModel.Win32Exception] { '
+                  r'if ($_.Exception.NativeErrorCode -ne 0) { exit $_.Exception.NativeErrorCode }; '
+                  r'exit 1 }',
+              driverPath,
+            ], timeout: const Duration(minutes: 10))
           : await _processRunner.run(
               driverPath,
               const [],
@@ -275,8 +278,7 @@ class DriverService {
           launched: false,
           exitCode: code,
           signature: sig,
-          errorMessage:
-              'Administrator permission (UAC) prompt was cancelled by the user.',
+          errorMessage: appL10n.driverErrUacCancelled,
         );
       }
 
@@ -286,14 +288,11 @@ class DriverService {
         exitCode: code,
         signature: sig,
         errorMessage: stderr.isNotEmpty
-            ? 'Driver installer failed (exit code $code): $stderr'
-            : 'Driver installer failed with exit code $code.',
+            ? appL10n.driverErrFailedDetail(code, stderr)
+            : appL10n.driverErrFailedCode(code),
       );
     } catch (e) {
-      return DriverInstallResult(
-        launched: false,
-        errorMessage: e.toString(),
-      );
+      return DriverInstallResult(launched: false, errorMessage: e.toString());
     }
   }
 

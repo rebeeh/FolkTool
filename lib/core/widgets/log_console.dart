@@ -56,14 +56,16 @@ class _LogConsoleState extends State<LogConsole> {
     }
 
     final q = _searchQuery.trim().toLowerCase();
-    final filtered = widget.logs.where((log) {
-      if (_levelFilter != null && log.level != _levelFilter) return false;
-      if (q.isNotEmpty) {
-        return log.message.toLowerCase().contains(q) ||
-            (log.stage?.toLowerCase().contains(q) ?? false);
-      }
-      return true;
-    }).toList(growable: false);
+    final filtered = widget.logs
+        .where((log) {
+          if (_levelFilter != null && log.level != _levelFilter) return false;
+          if (q.isNotEmpty) {
+            return log.message.toLowerCase().contains(q) ||
+                (log.stage?.toLowerCase().contains(q) ?? false);
+          }
+          return true;
+        })
+        .toList(growable: false);
 
     _cachedFiltered = filtered;
     _cachedSourceLength = len;
@@ -79,7 +81,12 @@ class _LogConsoleState extends State<LogConsole> {
     if (widget.logs.isEmpty) {
       _expandedEntryHashes.clear();
     }
-    if (_autoScrollEnabled && widget.logs.length != oldWidget.logs.length) {
+    final changed =
+        widget.logs.length != oldWidget.logs.length ||
+        (widget.logs.isNotEmpty &&
+            (oldWidget.logs.isEmpty ||
+                !identical(widget.logs.last, oldWidget.logs.last)));
+    if (_autoScrollEnabled && changed) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (_scrollController.hasClients) {
           _scrollController.animateTo(
@@ -104,9 +111,9 @@ class _LogConsoleState extends State<LogConsole> {
     final text = entries.map((e) => e.toFormattedString()).join('\n');
     await Clipboard.setData(ClipboardData(text: text));
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.logsCopied)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.logsCopied)));
     }
   }
 
@@ -219,8 +226,9 @@ class _LogConsoleState extends State<LogConsole> {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
                 color: semantic.terminalHeader,
-                borderRadius:
-                    const BorderRadius.vertical(top: Radius.circular(11)),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(11),
+                ),
               ),
               child: Row(
                 children: [
@@ -239,11 +247,14 @@ class _LogConsoleState extends State<LogConsole> {
                   ),
                   const SizedBox(width: 8),
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 1,
+                    ),
                     decoration: BoxDecoration(
-                      color:
-                          semantic.terminalForeground.withValues(alpha: 0.08),
+                      color: semantic.terminalForeground.withValues(
+                        alpha: 0.08,
+                      ),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
@@ -261,7 +272,8 @@ class _LogConsoleState extends State<LogConsole> {
                       color: _autoScrollEnabled ? semantic.success : muted,
                     ),
                     onPressed: () => setState(
-                        () => _autoScrollEnabled = !_autoScrollEnabled),
+                      () => _autoScrollEnabled = !_autoScrollEnabled,
+                    ),
                     padding: const EdgeInsets.all(4),
                     constraints: const BoxConstraints(),
                   ),
@@ -277,8 +289,11 @@ class _LogConsoleState extends State<LogConsole> {
                     if (widget.onExport != null) ...[
                       const SizedBox(width: 4),
                       IconButton(
-                        icon: Icon(Icons.download_outlined,
-                            size: 16, color: muted),
+                        icon: Icon(
+                          Icons.download_outlined,
+                          size: 16,
+                          color: muted,
+                        ),
                         tooltip: l10n.exportLogs,
                         onPressed: widget.onExport,
                         padding: const EdgeInsets.all(4),
@@ -288,8 +303,11 @@ class _LogConsoleState extends State<LogConsole> {
                     if (widget.onClear != null) ...[
                       const SizedBox(width: 4),
                       IconButton(
-                        icon:
-                            Icon(Icons.delete_outline, size: 16, color: muted),
+                        icon: Icon(
+                          Icons.delete_outline,
+                          size: 16,
+                          color: muted,
+                        ),
                         tooltip: l10n.clearLogs,
                         onPressed: () => _confirmClear(context),
                         padding: const EdgeInsets.all(4),
@@ -303,14 +321,17 @@ class _LogConsoleState extends State<LogConsole> {
             if (widget.logs.isNotEmpty)
               Container(
                 width: double.infinity,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   color: semantic.terminalHeader.withValues(alpha: 0.7),
                   border: Border(
                     bottom: BorderSide(
-                      color:
-                          semantic.terminalForeground.withValues(alpha: 0.08),
+                      color: semantic.terminalForeground.withValues(
+                        alpha: 0.08,
+                      ),
                     ),
                   ),
                 ),
@@ -330,12 +351,18 @@ class _LogConsoleState extends State<LogConsole> {
                         decoration: InputDecoration(
                           hintText: l10n.filterLogsHint,
                           hintStyle: TextStyle(color: muted, fontSize: 11),
-                          prefixIcon:
-                              Icon(Icons.search, size: 14, color: muted),
+                          prefixIcon: Icon(
+                            Icons.search,
+                            size: 14,
+                            color: muted,
+                          ),
                           suffixIcon: _searchQuery.isNotEmpty
                               ? IconButton(
-                                  icon: Icon(Icons.close,
-                                      size: 13, color: muted),
+                                  icon: Icon(
+                                    Icons.close,
+                                    size: 13,
+                                    color: muted,
+                                  ),
                                   padding: EdgeInsets.zero,
                                   onPressed: () {
                                     _searchController.clear();
@@ -344,11 +371,13 @@ class _LogConsoleState extends State<LogConsole> {
                                 )
                               : null,
                           isDense: true,
-                          contentPadding:
-                              const EdgeInsets.symmetric(vertical: 4),
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: 4,
+                          ),
                           filled: true,
-                          fillColor: semantic.terminalForeground
-                              .withValues(alpha: 0.06),
+                          fillColor: semantic.terminalForeground.withValues(
+                            alpha: 0.06,
+                          ),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(AppRadius.xs),
                             borderSide: BorderSide.none,
@@ -362,24 +391,32 @@ class _LogConsoleState extends State<LogConsole> {
                       children: [
                         _buildLevelFilterChip(l10n.filterAll, null, semantic),
                         _buildLevelFilterChip(
-                            l10n.filterInfo, LogLevel.info, semantic),
+                          l10n.filterInfo,
+                          LogLevel.info,
+                          semantic,
+                        ),
                         _buildLevelFilterChip(
-                            l10n.filterOk, LogLevel.success, semantic),
+                          l10n.filterOk,
+                          LogLevel.success,
+                          semantic,
+                        ),
                         _buildLevelFilterChip(
-                            l10n.filterWarn, LogLevel.warning, semantic),
+                          l10n.filterWarn,
+                          LogLevel.warning,
+                          semantic,
+                        ),
                         _buildLevelFilterChip(
-                            l10n.filterErr, LogLevel.error, semantic),
+                          l10n.filterErr,
+                          LogLevel.error,
+                          semantic,
+                        ),
                       ],
                     );
 
                     if (compact) {
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          searchBox,
-                          const SizedBox(height: 6),
-                          chips,
-                        ],
+                        children: [searchBox, const SizedBox(height: 6), chips],
                       );
                     }
                     return Row(
@@ -407,11 +444,13 @@ class _LogConsoleState extends State<LogConsole> {
                       itemBuilder: (context, index) {
                         final log = visibleLogs[index];
                         final lineColor = _getLogColor(log.level, semantic);
-                        final hasDetails = log.technicalDetails != null &&
+                        final hasDetails =
+                            log.technicalDetails != null &&
                             log.technicalDetails!.trim().isNotEmpty;
                         final entryKey = identityHashCode(log);
                         final isExpanded =
-                            hasDetails && _expandedEntryHashes.contains(entryKey);
+                            hasDetails &&
+                            _expandedEntryHashes.contains(entryKey);
 
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 4),
@@ -458,8 +497,9 @@ class _LogConsoleState extends State<LogConsole> {
                                       onPressed: () {
                                         setState(() {
                                           if (isExpanded) {
-                                            _expandedEntryHashes
-                                                .remove(entryKey);
+                                            _expandedEntryHashes.remove(
+                                              entryKey,
+                                            );
                                           } else {
                                             _expandedEntryHashes.add(entryKey);
                                           }
@@ -480,8 +520,9 @@ class _LogConsoleState extends State<LogConsole> {
                                   decoration: BoxDecoration(
                                     color: semantic.terminalForeground
                                         .withValues(alpha: 0.06),
-                                    borderRadius:
-                                        BorderRadius.circular(AppRadius.xs),
+                                    borderRadius: BorderRadius.circular(
+                                      AppRadius.xs,
+                                    ),
                                     border: Border.all(
                                       color: semantic.terminalForeground
                                           .withValues(alpha: 0.14),
