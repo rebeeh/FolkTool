@@ -56,7 +56,6 @@ class S {
   }
 
   String get appName => Intl.message('FolkTool', name: 'appName', desc: '', args: []);
-  String get appFullName => Intl.message('FolkTool - KernelPatch Auto Flash Tool', name: 'appFullName', desc: '', args: []);
   String appVersion(Object version) => Intl.message('FolkTool v$version', name: 'appVersion', desc: '', args: [version]);
   String get home => Intl.message('Home', name: 'home', desc: '', args: []);
   String get about => Intl.message('About', name: 'about', desc: '', args: []);
@@ -88,8 +87,6 @@ class S {
   String get scanning => Intl.message('Scanning devices...', name: 'scanning', desc: '', args: []);
   String get kpmModules => Intl.message('KPM Modules (Optional)', name: 'kpmModules', desc: '', args: []);
   String get selectKpmModules => Intl.message('Select KPM modules...', name: 'selectKpmModules', desc: '', args: []);
-  String get noKpmModules => Intl.message('No modules selected', name: 'noKpmModules', desc: '', args: []);
-  String selectedModules(Object count) => Intl.message('Selected ($count)', name: 'selectedModules', desc: '', args: [count]);
   String get clearAllModules => Intl.message('Clear All', name: 'clearAllModules', desc: '', args: []);
   String get removeModule => Intl.message('Remove', name: 'removeModule', desc: '', args: []);
   String logKpmModule(Object module) => Intl.message('KPM Module: $module', name: 'logKpmModule', desc: '', args: [module]);
@@ -112,7 +109,7 @@ class S {
   String get step1Desc => Intl.message('Select file and execute patch', name: 'step1Desc', desc: '', args: []);
   String get step2 => Intl.message('Step 2: Save Patched File', name: 'step2', desc: '', args: []);
   String get step2Desc => Intl.message('Confirm patched file is saved', name: 'step2Desc', desc: '', args: []);
-  String get step3 => Intl.message('Step 3: Enter Fastboot', name: 'step3', desc: '', args: []);
+  String get step3 => Intl.message('Step 3: Enter Fastboot', name: 'step3Desc', desc: '', args: []);
   String get step3Desc => Intl.message('Reboot device to Fastboot mode', name: 'step3Desc', desc: '', args: []);
   String get step4 => Intl.message('Step 4: Flash boot.img', name: 'step4', desc: '', args: []);
   String get step4Desc => Intl.message('Flash patched file to device', name: 'step4Desc', desc: '', args: []);
@@ -163,9 +160,6 @@ class S {
   String logRepackSuccess(Object path, Object size) => Intl.message('Repacked: $path ($size MB)', name: 'logRepackSuccess', desc: '', args: [path, size]);
   String get logCleanWorkDir => Intl.message('Cleaning temporary files...', name: 'logCleanWorkDir', desc: '', args: []);
   String logCleanWorkDirFailed(Object error) => Intl.message('Failed to clean temporary files: $error', name: 'logCleanWorkDirFailed', desc: '', args: [error]);
-  String logUnpackException(Object error) => Intl.message('Unpack exception: $error', name: 'logUnpackException', desc: '', args: [error]);
-  String logRepackException(Object error) => Intl.message('Repack exception: $error', name: 'logRepackException', desc: '', args: [error]);
-  String logListPatchInfoFailed(Object error) => Intl.message('Failed to list patch info: $error', name: 'logListPatchInfoFailed', desc: '', args: [error]);
   String logExecuteCmd(Object cmd) => Intl.message('Executing: $cmd', name: 'logExecuteCmd', desc: '', args: [cmd]);
   String get logBackingUpBoot => Intl.message('Backing up boot partition...', name: 'logBackingUpBoot', desc: '', args: []);
   String logBackupComplete(Object path) => Intl.message('Boot backup complete: $path', name: 'logBackupComplete', desc: '', args: [path]);
@@ -186,10 +180,8 @@ class S {
   String get logRebootSuccess => Intl.message('Device rebooted successfully', name: 'logRebootSuccess', desc: '', args: []);
   String get logAutoRebootFailed2 => Intl.message('Auto reboot failed', name: 'logAutoRebootFailed2', desc: '', args: []);
   String get logOneClickComplete => Intl.message('One-click flash completed!', name: 'logOneClickComplete', desc: '', args: []);
-  String logOperationError(Object error) => Intl.message('Operation error: $error', name: 'logOperationError', desc: '', args: [error]);
   String get logStartPatching => Intl.message('Starting patch operation...', name: 'logStartPatching', desc: '', args: []);
   String logPatchComplete(Object path) => Intl.message('Patch complete: $path', name: 'logPatchComplete', desc: '', args: [path]);
-  String logPatchFailed(Object error) => Intl.message('Patch failed: $error', name: 'logPatchFailed', desc: '', args: [error]);
   String logPatchException(Object error) => Intl.message('Patch exception: $error', name: 'logPatchException', desc: '', args: [error]);
   String get logCancelling => Intl.message('Cancelling operation...', name: 'logCancelling', desc: '', args: []);
   String get logBackingUpPartition => Intl.message('Backing up partition...', name: 'logBackingUpPartition', desc: '', args: []);
@@ -201,9 +193,6 @@ class S {
   String get logFlashBootSuccess => Intl.message('Flash completed successfully', name: 'logFlashBootSuccess', desc: '', args: []);
   String logWaitFastboot(Object timeout) => Intl.message('Waiting for fastboot device ($timeout seconds)', name: 'logWaitFastboot', desc: '', args: [timeout]);
   String get logDeviceRebooting => Intl.message('Device is rebooting...', name: 'logDeviceRebooting', desc: '', args: []);
-  String get logCheckAdb => Intl.message('Checking ADB...', name: 'logCheckAdb', desc: '', args: []);
-  String get logCheckFastboot => Intl.message('Checking Fastboot...', name: 'logCheckFastboot', desc: '', args: []);
-  String get logDriverCheckPassed => Intl.message('Driver check passed', name: 'logDriverCheckPassed', desc: '', args: []);
   String get errSelectBootFirst => Intl.message('Please select boot.img file first', name: 'errSelectBootFirst', desc: '', args: []);
   String errInputNotExist(Object path) => Intl.message('Input file does not exist: $path', name: 'errInputNotExist', desc: '', args: [path]);
   String errKpimgNotExist(Object path) => Intl.message('Kpimg file does not exist: $path', name: 'errKpimgNotExist', desc: '', args: [path]);
@@ -224,9 +213,6 @@ class S {
   String errRebootException(Object error) => Intl.message('Reboot exception: $error', name: 'errRebootException', desc: '', args: [error]);
   String errFlashException(Object error) => Intl.message('Flash exception: $error', name: 'errFlashException', desc: '', args: [error]);
   String errBackupException(Object error) => Intl.message('Backup exception: $error', name: 'errBackupException', desc: '', args: [error]);
-  String get errAdbNotAvailable => Intl.message('ADB is not available', name: 'errAdbNotAvailable', desc: '', args: []);
-  String get errFastbootNotAvailable => Intl.message('Fastboot is not available', name: 'errFastbootNotAvailable', desc: '', args: []);
-  String errDriverCheckFailed(Object error) => Intl.message('Driver check failed: $error', name: 'errDriverCheckFailed', desc: '', args: [error]);
   String get stepSelectBoot => Intl.message('Select Boot File', name: 'stepSelectBoot', desc: '', args: []);
   String get stepBackupBoot => Intl.message('Backup Boot', name: 'stepBackupBoot', desc: '', args: []);
   String get stepPatchImage => Intl.message('Patch Image', name: 'stepPatchImage', desc: '', args: []);
@@ -244,25 +230,22 @@ class S {
   String installFailed(Object name) => Intl.message('$name installation failed', name: 'installFailed', desc: '', args: [name]);
   String get simplePatch => Intl.message('Simple Patch', name: 'simplePatch', desc: '', args: []);
   String get simplePatchSubtitle => Intl.message('Patch boot.img only, save file manually', name: 'simplePatchSubtitle', desc: '', args: []);
-  String get saveToFile => Intl.message('Save to File', name: 'saveToFile', desc: '', args: []);
-  String get saveAs => Intl.message('Save As', name: 'saveAs', desc: '', args: []);
-  String get selectSaveLocation => Intl.message('Select save location', name: 'selectSaveLocation', desc: '', args: []);
   String get fileSavedSuccessfully => Intl.message('File saved successfully', name: 'fileSavedSuccessfully', desc: '', args: []);
   String get patchOnlyComplete => Intl.message('Patch complete!', name: 'patchOnlyComplete', desc: '', args: []);
   String get savePatchedFile => Intl.message('Save Patched File', name: 'savePatchedFile', desc: '', args: []);
   String get driverInstall => Intl.message('Driver Install', name: 'driverInstall', desc: '', args: []);
   String get driverInstallSubtitle => Intl.message('Install the driver to resolve missing driver issues', name: 'driverInstallSubtitle', desc: '', args: []);
   String get driverInstallPage => Intl.message('Driver Installation', name: 'driverInstallPage', desc: '', args: []);
-  String get qualcommDriver64 => Intl.message('Qualcomm Fastboot Driver (64-bit)', name: 'qualcommDriver64', desc: '', args: []);
-  String get qualcommDriver64Desc => Intl.message('Qualcomm device driver for 64-bit Windows systems', name: 'qualcommDriver64Desc', desc: '', args: []);
-  String get qualcommDriver32 => Intl.message('Qualcomm Fastboot Driver (32-bit)', name: 'qualcommDriver32', desc: '', args: []);
-  String get qualcommDriver32Desc => Intl.message('Qualcomm device driver for 32-bit Windows systems', name: 'qualcommDriver32Desc', desc: '', args: []);
+  String get qualcommDriver64 => Intl.message('Bootloader Fastboot Driver (64-bit)', name: 'qualcommDriver64', desc: '', args: []);
+  String get qualcommDriver64Desc => Intl.message('Legacy third-party 64-bit Fastboot USB driver wrapper (Kingsoft SHA-1)', name: 'qualcommDriver64Desc', desc: '', args: []);
+  String get qualcommDriver32 => Intl.message('Bootloader Fastboot Driver (32-bit)', name: 'qualcommDriver32', desc: '', args: []);
+  String get qualcommDriver32Desc => Intl.message('Legacy third-party 32-bit Fastboot USB driver wrapper (Kingsoft SHA-1)', name: 'qualcommDriver32Desc', desc: '', args: []);
   String get mediatekDriver => Intl.message('MediaTek USB Driver', name: 'mediatekDriver', desc: '', args: []);
-  String get mediatekDriverDesc => Intl.message('USB driver for MediaTek chipset devices', name: 'mediatekDriverDesc', desc: '', args: []);
-  String get oneplusAdbDriver => Intl.message('OnePlus Official ADB Driver', name: 'oneplusAdbDriver', desc: '', args: []);
-  String get oneplusAdbDriverDesc => Intl.message('Official OnePlus ADB driver for Windows 7 systems', name: 'oneplusAdbDriverDesc', desc: '', args: []);
+  String get mediatekDriverDesc => Intl.message('MediaTek USB / VCOM driver package (Unsigned — blocked automatically)', name: 'mediatekDriverDesc', desc: '', args: []);
+  String get oneplusAdbDriver => Intl.message('OnePlus Legacy ADB Driver', name: 'oneplusAdbDriver', desc: '', args: []);
+  String get oneplusAdbDriverDesc => Intl.message('Legacy OnePlus ADB/Fastboot package (Unsigned — blocked automatically)', name: 'oneplusAdbDriverDesc', desc: '', args: []);
   String get oppoAdbDriver => Intl.message('OPPO Official ADB Driver', name: 'oppoAdbDriver', desc: '', args: []);
-  String get oppoAdbDriverDesc => Intl.message('Official OPPO USB driver for Windows 10 and above', name: 'oppoAdbDriverDesc', desc: '', args: []);
+  String get oppoAdbDriverDesc => Intl.message('Official OPPO USB driver (Signed through Nov 2026)', name: 'oppoAdbDriverDesc', desc: '', args: []);
   String get installDriver => Intl.message('Install Driver', name: 'installDriver', desc: '', args: []);
   String get installDriverSuccess => Intl.message('Driver installer launched', name: 'installDriverSuccess', desc: '', args: []);
   String installDriverFailed(Object error) => Intl.message('Failed to launch installer: $error', name: 'installDriverFailed', desc: '', args: [error]);
@@ -272,13 +255,11 @@ class S {
   String get customVersion => Intl.message('Custom Version', name: 'customVersion', desc: '', args: []);
   String get selectCustomVersion => Intl.message('Select custom kpimg file', name: 'selectCustomVersion', desc: '', args: []);
   String get currentVersion => Intl.message('Current Version', name: 'currentVersion', desc: '', args: []);
-  String get noVersionSelected => Intl.message('No version selected', name: 'noVersionSelected', desc: '', args: []);
   String get versionRecommended => Intl.message('Recommended', name: 'versionRecommended', desc: '', args: []);
   String get versionSupportUnpack => Intl.message('Built-in Unpack', name: 'versionSupportUnpack', desc: '', args: []);
   String get versionCustom => Intl.message('Custom', name: 'versionCustom', desc: '', args: []);
   String get invalidVersionFile => Intl.message('Invalid version file', name: 'invalidVersionFile', desc: '', args: []);
   String get customVersionSaved => Intl.message('Custom version saved', name: 'customVersionSaved', desc: '', args: []);
-  String get loadingVersions => Intl.message('Loading versions...', name: 'loadingVersions', desc: '', args: []);
   String get noVersionsAvailable => Intl.message('No versions available', name: 'noVersionsAvailable', desc: '', args: []);
   String get patchTarget => Intl.message('Patch Target', name: 'patchTarget', desc: '', args: []);
   String get patchTargetDesc => Intl.message('Select patch target to use corresponding KernelPatch version', name: 'patchTargetDesc', desc: '', args: []);
@@ -337,7 +318,6 @@ class S {
   String get bootloaderLockedLabel => Intl.message('Bootloader Locked', name: 'bootloaderLockedLabel', desc: '', args: []);
   String clientPackageLabel(Object pkg) => Intl.message('Package: $pkg', name: 'clientPackageLabel', desc: '', args: [pkg]);
   String clientVersionBadge(Object version) => Intl.message('Bundled $version', name: 'clientVersionBadge', desc: '', args: [version]);
-  String get logCheckingClient => Intl.message('Checking installed manager apps...', name: 'logCheckingClient', desc: '', args: []);
   String errCheckClientFailed(Object error) => Intl.message('Failed to check installed apps: $error', name: 'errCheckClientFailed', desc: '', args: [error]);
   String errApkNotFound(Object path) => Intl.message('APK file does not exist: $path', name: 'errApkNotFound', desc: '', args: [path]);
   String logInstallingApk(Object path) => Intl.message('Installing APK: $path', name: 'logInstallingApk', desc: '', args: [path]);
@@ -436,6 +416,16 @@ class S {
   String get recheck => Intl.message('Re-check', name: 'recheck', desc: '', args: []);
   String get driverHelpGuide => Intl.message('• ADB Driver: Required when Android is booted with USB Debugging enabled.\n• Fastboot Driver: Required in Bootloader mode. If Device Manager shows an unknown "Android" device with a yellow triangle, open Windows Update -> Optional Updates -> Driver Updates and install "Android Bootloader Interface".\n• Administrator Permission: Driver installers require Windows UAC approval and Authenticode signature verification.', name: 'driverHelpGuide', desc: '', args: []);
   String driverLaunchedResult(Object status) => Intl.message('Driver installer launched (Signature: $status). Reconnect device or reboot Windows if needed.', name: 'driverLaunchedResult', desc: '', args: [status]);
+  String get driverBadgeOfficialSigned => Intl.message('Signed (Official)', name: 'driverBadgeOfficialSigned', desc: '', args: []);
+  String get driverBadgeLegacySha1 => Intl.message('Legacy SHA-1', name: 'driverBadgeLegacySha1', desc: '', args: []);
+  String get driverBadgeUnsignedBlocked => Intl.message('Unsigned (Blocked)', name: 'driverBadgeUnsignedBlocked', desc: '', args: []);
+  String get driverBlockedUnsignedNotice => Intl.message('Blocked by security policy: no valid Authenticode signature. Install via Windows Update or the manufacturer\'s signed package.', name: 'driverBlockedUnsignedNotice', desc: '', args: []);
+  String get driverErrNotFound => Intl.message('Driver executable not found after extraction.', name: 'driverErrNotFound', desc: '', args: []);
+  String driverErrSignatureBlocked(Object status) => Intl.message('Authenticode signature status is "$status". Refusing to run unverified installer automatically.', name: 'driverErrSignatureBlocked', desc: '', args: [status]);
+  String get driverErrUacCancelled => Intl.message('Administrator permission (UAC) prompt was cancelled by the user.', name: 'driverErrUacCancelled', desc: '', args: []);
+  String driverErrFailedCode(Object code) => Intl.message('Driver installer failed with exit code $code.', name: 'driverErrFailedCode', desc: '', args: [code]);
+  String driverErrFailedDetail(Object code, Object detail) => Intl.message('Driver installer failed (exit code $code): $detail', name: 'driverErrFailedDetail', desc: '', args: [code, detail]);
+  String get driverInstallRebootRequired => Intl.message('Driver installation completed; reboot Windows to finish applying changes.', name: 'driverInstallRebootRequired', desc: '', args: []);
   String get samsungDriverName => Intl.message('Samsung Official Android USB Driver', name: 'samsungDriverName', desc: '', args: []);
   String get samsungDriverModes => Intl.message('ADB / MTP / Samsung Download Mode', name: 'samsungDriverModes', desc: '', args: []);
   String get samsungDriverDesc => Intl.message('Official Samsung USB Driver for Galaxy phones/tablets. Downloads directly from Samsung Developer Portal so you can verify the official Samsung digital signature before running with Administrator privileges.', name: 'samsungDriverDesc', desc: '', args: []);
@@ -447,6 +437,8 @@ class S {
   String confirmPatchTarget(Object target) => Intl.message('Patch Target: $target', name: 'confirmPatchTarget', desc: '', args: [target]);
   String confirmKpVersion(Object version) => Intl.message('Version: $version', name: 'confirmKpVersion', desc: '', args: [version]);
   String get confirmQuickFlashBody => Intl.message('This will patch the boot image, reboot to Bootloader Fastboot, and flash the boot partition. Ensure your bootloader is unlocked and do not disconnect USB during flashing.', name: 'confirmQuickFlashBody', desc: '', args: []);
+  String get confirmStepFlashTitle => Intl.message('Confirm Boot Partition Flash', name: 'confirmStepFlashTitle', desc: '', args: []);
+  String get confirmStepFlashBody => Intl.message('This will write the patched boot image directly to your device boot partition in Fastboot mode. Ensure your bootloader is unlocked and do not disconnect USB.', name: 'confirmStepFlashBody', desc: '', args: []);
   String get startFlashingButton => Intl.message('Start Flashing', name: 'startFlashingButton', desc: '', args: []);
   String diagnosticsSaved(Object path) => Intl.message('Diagnostics saved: $path', name: 'diagnosticsSaved', desc: '', args: [path]);
   String get exportDiagnostics => Intl.message('Export Diagnostics', name: 'exportDiagnostics', desc: '', args: []);
@@ -454,8 +446,6 @@ class S {
   String get restoreStockBootSuccess => Intl.message('Stock boot image restored.', name: 'restoreStockBootSuccess', desc: '', args: []);
   String get restoreStockBootFailed => Intl.message('Failed to restore stock boot image.', name: 'restoreStockBootFailed', desc: '', args: []);
   String get restoreStockBootButton => Intl.message('Restore Stock Boot', name: 'restoreStockBootButton', desc: '', args: []);
-  String get preflightReady => Intl.message('Preflight Ready', name: 'preflightReady', desc: '', args: []);
-  String get preflightActionRequired => Intl.message('Preflight Action Required', name: 'preflightActionRequired', desc: '', args: []);
   String get folkpatchSubtitle => Intl.message('LyraVoid Fork • Extended KP', name: 'folkpatchSubtitle', desc: '', args: []);
   String get apatchSubtitle => Intl.message('bmax121 Official Upstream', name: 'apatchSubtitle', desc: '', args: []);
   String get versionChannelStable => Intl.message('Stable', name: 'versionChannelStable', desc: '', args: []);
@@ -536,7 +526,6 @@ class S {
   String get errTitleFastbootTimeoutCmd => Intl.message('Fastboot Command Timed Out', name: 'errTitleFastbootTimeoutCmd', desc: '', args: []);
   String get errMsgFastbootTimeoutCmd => Intl.message('Fastboot did not respond in time.', name: 'errMsgFastbootTimeoutCmd', desc: '', args: []);
   String get errTitleFastbootFailed => Intl.message('Fastboot Command Failed', name: 'errTitleFastbootFailed', desc: '', args: []);
-
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {
