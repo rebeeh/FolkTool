@@ -2,16 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/config/app_semantic_colors.dart';
 import '../../../core/errors/app_error.dart';
-import '../../../core/logging/log_entry.dart';
 import '../../../core/widgets/error_banner.dart';
 import '../../../core/widgets/log_console.dart';
 import '../../../core/widgets/responsive_layout.dart';
 import '../../../generated/l10n.dart';
-import '../../device/providers/device_provider.dart';
 import '../../files/services/file_service.dart';
-import '../../settings/providers/settings_provider.dart';
 import '../providers/patch_provider.dart';
 import '../providers/version_provider.dart';
+import '../widgets/patch_export_actions.dart';
 import '../widgets/patch_inputs.dart';
 import '../widgets/patch_target_selector.dart';
 import '../widgets/version_selector.dart';
@@ -54,9 +52,9 @@ class _SimplePatchScreenState extends State<SimplePatchScreen> {
     final versionProvider = context.read<VersionProvider>();
 
     if (patchProvider.selectedFilePath == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.pleaseSelectFile)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.pleaseSelectFile)));
       return;
     }
 
@@ -94,33 +92,6 @@ class _SimplePatchScreenState extends State<SimplePatchScreen> {
     }
   }
 
-  Future<void> _exportLogs(BuildContext context) async {
-    final l10n = S.of(context);
-    final patchProvider = context.read<PatchProvider>();
-    final path = await patchProvider.exportLogs();
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.logsSaved(path))),
-      );
-    }
-  }
-
-  Future<void> _exportDiagnostics(BuildContext context) async {
-    final l10n = S.of(context);
-    final patchProvider = context.read<PatchProvider>();
-    final device = context.read<DeviceProvider>().currentDevice;
-    final redact = context.read<SettingsProvider>().redactDiagnostics;
-    final path = await patchProvider.exportDiagnostics(
-      deviceInfo: device,
-      redact: redact,
-    );
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.diagnosticsSaved(path))),
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = S.of(context);
@@ -135,7 +106,7 @@ class _SimplePatchScreenState extends State<SimplePatchScreen> {
               if (!hasLogs) return const SizedBox.shrink();
               return IconButton(
                 icon: const Icon(Icons.save_alt),
-                onPressed: () => _exportLogs(context),
+                onPressed: () => exportPatchLogs(context),
                 tooltip: l10n.exportLogsTooltip,
               );
             },
@@ -169,20 +140,19 @@ class _SimplePatchScreenState extends State<SimplePatchScreen> {
                   onViewLogs: _scrollToLogs,
                 ),
                 const SizedBox(height: 20),
-                Selector<PatchProvider, ({List<LogEntry> logs, bool isRunning})>(
+                Selector<PatchProvider, ({int revision, bool isRunning})>(
                   key: _logConsoleKey,
-                  selector: (_, p) => (
-                    logs: List<LogEntry>.unmodifiable(p.logs),
-                    isRunning: p.isRunning,
-                  ),
+                  selector: (_, p) =>
+                      (revision: p.logRevision, isRunning: p.isRunning),
                   builder: (context, logState, _) {
                     final patchProvider = context.read<PatchProvider>();
                     return LogConsole(
-                      logs: logState.logs,
+                      logs: patchProvider.logs,
                       maxHeight: 250,
-                      onExport: () => _exportDiagnostics(context),
-                      onClear:
-                          logState.isRunning ? null : patchProvider.clearLogs,
+                      onExport: () => exportPatchDiagnostics(context),
+                      onClear: logState.isRunning
+                          ? null
+                          : patchProvider.clearLogs,
                     );
                   },
                 ),
@@ -215,15 +185,16 @@ class _SimplePatchActionBar extends StatelessWidget {
     final semantic = context.semantic;
 
     return Selector<
-        PatchProvider,
-        ({
-          PatchOperationState opState,
-          String? selectedFile,
-          String? patchedFile,
-          AppError? lastError,
-          String? errorMessage,
-          bool canRetry,
-        })>(
+      PatchProvider,
+      ({
+        PatchOperationState opState,
+        String? selectedFile,
+        String? patchedFile,
+        AppError? lastError,
+        String? errorMessage,
+        bool canRetry,
+      })
+    >(
       selector: (_, p) => (
         opState: p.operationState,
         selectedFile: p.selectedFilePath,

@@ -19,10 +19,7 @@ enum DeviceConnectionState {
   checking,
 }
 
-enum ClientType {
-  apatch,
-  folkpatch,
-}
+enum ClientType { apatch, folkpatch }
 
 class ClientInstallStatus {
   final ClientType type;
@@ -64,7 +61,7 @@ class DeviceProvider extends ChangeNotifier with SafeChangeNotifierMixin {
   final DeviceService _deviceService;
 
   DeviceProvider({DeviceService? deviceService})
-      : _deviceService = deviceService ?? DeviceService();
+    : _deviceService = deviceService ?? DeviceService();
 
   DeviceConnectionState _connectionState = DeviceConnectionState.disconnected;
   List<DeviceInfo> _adbDevices = [];
@@ -80,14 +77,19 @@ class DeviceProvider extends ChangeNotifier with SafeChangeNotifierMixin {
 
   // Per-serial caches avoid repeating static property/fastboot queries every poll tick.
   final Map<String, _CachedDeviceProps> _adbMetadataCache = {};
+  final Map<String, ({int? level, DateTime queriedAt})> _batteryCache = {};
   final Map<String, bool> _fastbootUnlockCache = {};
   final Map<String, bool> _fastbootdCache = {};
   String? _lastClientCheckSerial;
 
-  ClientInstallStatus _apatchStatus =
-      const ClientInstallStatus(type: ClientType.apatch, installed: false);
-  ClientInstallStatus _folkpatchStatus =
-      const ClientInstallStatus(type: ClientType.folkpatch, installed: false);
+  ClientInstallStatus _apatchStatus = const ClientInstallStatus(
+    type: ClientType.apatch,
+    installed: false,
+  );
+  ClientInstallStatus _folkpatchStatus = const ClientInstallStatus(
+    type: ClientType.folkpatch,
+    installed: false,
+  );
   bool _isCheckingClients = false;
   bool _isManualCheckingClients = false;
 
@@ -101,10 +103,12 @@ class DeviceProvider extends ChangeNotifier with SafeChangeNotifierMixin {
   List<DeviceInfo> get offlineAdbDevices =>
       _adbDevices.where((d) => d.state == DeviceState.offline).toList();
   List<DeviceInfo> get unsupportedDevices => _adbDevices
-      .where((d) =>
-          d.state == DeviceState.recovery ||
-          d.state == DeviceState.sideload ||
-          d.state == DeviceState.unsupported)
+      .where(
+        (d) =>
+            d.state == DeviceState.recovery ||
+            d.state == DeviceState.sideload ||
+            d.state == DeviceState.unsupported,
+      )
       .toList();
   String? get selectedSerial => _selectedSerial;
   bool get isChecking => _isChecking;
@@ -124,7 +128,7 @@ class DeviceProvider extends ChangeNotifier with SafeChangeNotifierMixin {
     if (_selectedSerial != null) {
       final matchesSelected =
           _fastbootDevices.any((d) => d.serial == _selectedSerial) ||
-              authorizedAdbDevices.any((d) => d.serial == _selectedSerial);
+          authorizedAdbDevices.any((d) => d.serial == _selectedSerial);
       if (matchesSelected) return false;
     }
     return _fastbootDevices.length > 1 ||
@@ -173,16 +177,23 @@ class DeviceProvider extends ChangeNotifier with SafeChangeNotifierMixin {
   Future<void> checkDriver() async {
     debugPrint('[DriverCheck] ADB Path: ${AppConfig.adbPath}');
     debugPrint('[DriverCheck] Fastboot Path: ${AppConfig.fastbootPath}');
-    _driverInstalled = await _deviceService.checkDriverInstalled(
-      onLog: (line) => debugPrint('[DriverCheck] $line'),
+    await refreshToolchainDiagnostics();
+    debugPrint(
+      '[DriverCheck] Ready=$_driverInstalled '
+      '(adb=${_toolchainDiagnostics?.adbVersion ?? 'missing'}, '
+      'fastboot=${_toolchainDiagnostics?.fastbootVersion ?? 'missing'})',
     );
-    _toolchainDiagnostics = await _deviceService.getToolchainDiagnostics();
-    notifyListeners();
   }
 
   Future<void> refreshToolchainDiagnostics() async {
     _toolchainDiagnostics = await _deviceService.getToolchainDiagnostics();
-    _driverInstalled = _toolchainDiagnostics?.toolsReady ?? false;
+    final diag = _toolchainDiagnostics;
+    _driverInstalled =
+        diag != null &&
+        diag.adbExists &&
+        diag.adbVersion != null &&
+        diag.fastbootExists &&
+        diag.fastbootVersion != null;
     notifyListeners();
   }
 
@@ -209,8 +220,10 @@ class DeviceProvider extends ChangeNotifier with SafeChangeNotifierMixin {
 
   String _snapshotSignature() {
     final adbSig = _adbDevices
-        .map((d) =>
-            '${d.serial}:${d.state.name}:${d.model}:${d.batteryLevel}:${d.androidVersion}:${d.kernelVersion}')
+        .map(
+          (d) =>
+              '${d.serial}:${d.state.name}:${d.model}:${d.batteryLevel}:${d.androidVersion}:${d.kernelVersion}',
+        )
         .join(',');
     final fbSig = _fastbootDevices
         .map((d) => '${d.serial}:${d.state.name}:${d.bootloaderUnlocked}')
@@ -221,16 +234,25 @@ class DeviceProvider extends ChangeNotifier with SafeChangeNotifierMixin {
   void _pruneDisconnectedCaches() {
     final activeAdbSerials = _adbDevices.map((d) => d.serial).toSet();
     final activeFbSerials = _fastbootDevices.map((d) => d.serial).toSet();
-    _adbMetadataCache.removeWhere((serial, _) => !activeAdbSerials.contains(serial));
-    _fastbootUnlockCache.removeWhere((serial, _) => !activeFbSerials.contains(serial));
-    _fastbootdCache.removeWhere((serial, _) => !activeFbSerials.contains(serial));
+    _adbMetadataCache.removeWhere(
+      (serial, _) => !activeAdbSerials.contains(serial),
+    );
+    _batteryCache.removeWhere(
+      (serial, _) => !activeAdbSerials.contains(serial),
+    );
+    _fastbootUnlockCache.removeWhere(
+      (serial, _) => !activeFbSerials.contains(serial),
+    );
+    _fastbootdCache.removeWhere(
+      (serial, _) => !activeFbSerials.contains(serial),
+    );
     if (_lastClientCheckSerial != null &&
         !activeAdbSerials.contains(_lastClientCheckSerial)) {
       _lastClientCheckSerial = null;
     }
   }
 
-  Future<void> _pollDevices() async {
+  Future<void> _pollDevices({bool forceBatteryRefresh = false}) async {
     final results = await Future.wait([
       _deviceService.getAdbDevices(onLog: (line) => debugPrint('[ADB] $line')),
       _deviceService.getFastbootDevices(
@@ -243,7 +265,8 @@ class DeviceProvider extends ChangeNotifier with SafeChangeNotifierMixin {
     _pruneDisconnectedCaches();
 
     if (_selectedSerial != null) {
-      final stillPresent = _adbDevices.any((d) => d.serial == _selectedSerial) ||
+      final stillPresent =
+          _adbDevices.any((d) => d.serial == _selectedSerial) ||
           _fastbootDevices.any((d) => d.serial == _selectedSerial);
       if (!stillPresent) {
         _selectedSerial = null;
@@ -253,22 +276,46 @@ class DeviceProvider extends ChangeNotifier with SafeChangeNotifierMixin {
     final target = selectedTargetDevice;
     if (target != null && target.isAuthorizedAdb) {
       final cachedProps = _adbMetadataCache[target.serial];
-      final enriched = await _deviceService.queryAdbDeviceDetails(
-        target.copyWith(
-          model: cachedProps?.model ?? target.model,
-          androidVersion: cachedProps?.androidVersion ?? target.androidVersion,
-          kernelVersion: cachedProps?.kernelVersion ?? target.kernelVersion,
-        ),
-        includeStaticProperties: cachedProps == null,
-      );
-      if (cachedProps == null &&
-          (enriched.model != null ||
-              enriched.androidVersion != null ||
-              enriched.kernelVersion != null)) {
-        _adbMetadataCache[target.serial] = _CachedDeviceProps(
-          model: enriched.model,
-          androidVersion: enriched.androidVersion,
-          kernelVersion: enriched.kernelVersion,
+      final cachedBattery = _batteryCache[target.serial];
+      final now = DateTime.now();
+      final shouldQueryBattery =
+          forceBatteryRefresh ||
+          cachedBattery == null ||
+          now.difference(cachedBattery.queriedAt) >=
+              const Duration(seconds: 15);
+
+      final DeviceInfo enriched;
+      if (cachedProps != null && !shouldQueryBattery) {
+        enriched = target.copyWith(
+          model: cachedProps.model ?? target.model,
+          androidVersion: cachedProps.androidVersion ?? target.androidVersion,
+          kernelVersion: cachedProps.kernelVersion ?? target.kernelVersion,
+          batteryLevel: cachedBattery.level ?? target.batteryLevel,
+        );
+      } else {
+        enriched = await _deviceService.queryAdbDeviceDetails(
+          target.copyWith(
+            model: cachedProps?.model ?? target.model,
+            androidVersion:
+                cachedProps?.androidVersion ?? target.androidVersion,
+            kernelVersion: cachedProps?.kernelVersion ?? target.kernelVersion,
+            batteryLevel: cachedBattery?.level ?? target.batteryLevel,
+          ),
+          includeStaticProperties: cachedProps == null,
+        );
+        if (cachedProps == null &&
+            (enriched.model != null ||
+                enriched.androidVersion != null ||
+                enriched.kernelVersion != null)) {
+          _adbMetadataCache[target.serial] = _CachedDeviceProps(
+            model: enriched.model,
+            androidVersion: enriched.androidVersion,
+            kernelVersion: enriched.kernelVersion,
+          );
+        }
+        _batteryCache[target.serial] = (
+          level: enriched.batteryLevel,
+          queriedAt: now,
         );
       }
       final idx = _adbDevices.indexWhere((d) => d.serial == target.serial);
@@ -292,14 +339,14 @@ class DeviceProvider extends ChangeNotifier with SafeChangeNotifierMixin {
           _fastbootUnlockCache[target.serial] = unlocked;
         }
       }
-      final idx =
-          _fastbootDevices.indexWhere((d) => d.serial == target.serial);
+      final idx = _fastbootDevices.indexWhere((d) => d.serial == target.serial);
       if (idx != -1) {
         _fastbootDevices[idx] = _fastbootDevices[idx].copyWith(
           state: (isUserspace == true || _fastbootDevices[idx].isFastbootd)
               ? DeviceState.fastbootd
               : DeviceState.fastboot,
-          bootloaderUnlocked: unlocked ?? _fastbootDevices[idx].bootloaderUnlocked,
+          bootloaderUnlocked:
+              unlocked ?? _fastbootDevices[idx].bootloaderUnlocked,
         );
       }
     }
@@ -358,7 +405,7 @@ class DeviceProvider extends ChangeNotifier with SafeChangeNotifierMixin {
     notifyListeners();
 
     try {
-      await _pollDevices();
+      await _pollDevices(forceBatteryRefresh: true);
     } catch (e) {
       _errorMessage = e.toString();
       _connectionState = DeviceConnectionState.error;
@@ -389,12 +436,11 @@ class DeviceProvider extends ChangeNotifier with SafeChangeNotifierMixin {
       onLog: (line) => debugPrint('[Reboot] $line'),
     );
 
-    if (success) {
-      await Future.delayed(const Duration(seconds: 2));
-      await waitForFastboot(expectedSerial: serial);
-    }
+    if (!success) return false;
 
-    return success;
+    await Future.delayed(const Duration(seconds: 2));
+    await waitForFastboot(expectedSerial: serial);
+    return hasFastbootDevice;
   }
 
   Future<bool> rebootFastbootdToBootloader() async {
@@ -423,8 +469,9 @@ class DeviceProvider extends ChangeNotifier with SafeChangeNotifierMixin {
     );
 
     if (device != null) {
-      final isUserspace =
-          await _deviceService.isUserspaceFastbootd(serial: device.serial);
+      final isUserspace = await _deviceService.isUserspaceFastbootd(
+        serial: device.serial,
+      );
       final normalized = isUserspace
           ? device.copyWith(state: DeviceState.fastbootd)
           : device;
@@ -491,8 +538,9 @@ class DeviceProvider extends ChangeNotifier with SafeChangeNotifierMixin {
     );
 
     final apatchInstalled = installed.contains(AppConfig.apatchPackageName);
-    final folkpatchInstalled =
-        installed.contains(AppConfig.folkpatchPackageName);
+    final folkpatchInstalled = installed.contains(
+      AppConfig.folkpatchPackageName,
+    );
 
     _apatchStatus = ClientInstallStatus(
       type: ClientType.apatch,
@@ -563,15 +611,20 @@ class DeviceProvider extends ChangeNotifier with SafeChangeNotifierMixin {
     final serial = selectedTargetDevice?.serial;
     bool success;
     if (type == ClientType.apatch) {
-      success = await _deviceService.installAPatch(serial: serial, onLog: onLog);
+      success = await _deviceService.installAPatch(
+        serial: serial,
+        onLog: onLog,
+      );
       _apatchStatus = ClientInstallStatus(
         type: ClientType.apatch,
         installed: success,
         installing: false,
       );
     } else {
-      success =
-          await _deviceService.installFolkPatch(serial: serial, onLog: onLog);
+      success = await _deviceService.installFolkPatch(
+        serial: serial,
+        onLog: onLog,
+      );
       _folkpatchStatus = ClientInstallStatus(
         type: ClientType.folkpatch,
         installed: success,

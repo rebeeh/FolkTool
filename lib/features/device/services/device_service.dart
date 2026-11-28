@@ -52,8 +52,8 @@ class DeviceService {
   DeviceService({
     ProcessRunner? processRunner,
     bool skipBinaryExistsCheck = false,
-  })  : _processRunner = processRunner ?? const DefaultProcessRunner(),
-        _skipBinaryExistsCheck = skipBinaryExistsCheck;
+  }) : _processRunner = processRunner ?? const DefaultProcessRunner(),
+       _skipBinaryExistsCheck = skipBinaryExistsCheck;
 
   /// Parses battery percentage from `adb shell dumpsys battery` output.
   static int? parseBatteryLevel(String dumpsysOutput) {
@@ -67,9 +67,9 @@ class DeviceService {
     for (final raw in output.split(RegExp(r'\r?\n'))) {
       final trimmed = raw.trim();
       if (trimmed.isEmpty) continue;
-      final versionMatch =
-          RegExp(r'(?:version\s+|Version\s+)([0-9]+\.[0-9]+\.[0-9]+[^\s]*)')
-              .firstMatch(trimmed);
+      final versionMatch = RegExp(
+        r'(?:version\s+|Version\s+)([0-9]+\.[0-9]+\.[0-9]+[^\s]*)',
+      ).firstMatch(trimmed);
       if (versionMatch != null) return versionMatch.group(1);
     }
     return null;
@@ -171,16 +171,16 @@ class DeviceService {
     }
 
     final results = await Future.wait([
-      _readAdbProp(
-        base.serial,
-        ['shell', 'getprop', 'ro.product.model'],
-        onLog: onLog,
-      ),
-      _readAdbProp(
-        base.serial,
-        ['shell', 'getprop', 'ro.build.version.release'],
-        onLog: onLog,
-      ),
+      _readAdbProp(base.serial, [
+        'shell',
+        'getprop',
+        'ro.product.model',
+      ], onLog: onLog),
+      _readAdbProp(base.serial, [
+        'shell',
+        'getprop',
+        'ro.build.version.release',
+      ], onLog: onLog),
       _readAdbProp(base.serial, ['shell', 'uname', '-r'], onLog: onLog),
       getBatteryLevel(serial: base.serial, onLog: onLog),
     ]);
@@ -198,7 +198,11 @@ class DeviceService {
     String? serial,
     LogCallback? onLog,
   }) async {
-    final val = await getFastbootVar('is-userspace', serial: serial, onLog: onLog);
+    final val = await getFastbootVar(
+      'is-userspace',
+      serial: serial,
+      onLog: onLog,
+    );
     if (val == null) return false;
     final lower = val.toLowerCase();
     return lower == 'yes' || lower == 'true' || lower == '1';
@@ -217,28 +221,6 @@ class DeviceService {
     return null;
   }
 
-  Future<bool> checkAdbConnection({
-    Duration timeout = const Duration(seconds: 5),
-  }) async {
-    try {
-      final devices = await getAdbDevices().timeout(timeout);
-      return devices.any((d) => d.state == DeviceState.adb);
-    } catch (_) {
-      return false;
-    }
-  }
-
-  Future<bool> checkFastbootConnection({
-    Duration timeout = const Duration(seconds: 5),
-  }) async {
-    try {
-      final devices = await getFastbootDevices().timeout(timeout);
-      return devices.any((d) => d.state == DeviceState.fastboot);
-    } catch (_) {
-      return false;
-    }
-  }
-
   Future<bool> rebootToFastboot({String? serial, LogCallback? onLog}) async {
     _lastRawError = null;
     try {
@@ -255,8 +237,9 @@ class DeviceService {
         return true;
       } else {
         final raw = '${result.stderr}\n${result.stdout}'.trim();
-        _lastRawError =
-            raw.isNotEmpty ? raw : 'adb exited with code ${result.exitCode}';
+        _lastRawError = raw.isNotEmpty
+            ? raw
+            : 'adb exited with code ${result.exitCode}';
         onLog?.call(appL10n.errRebootFailed(result.stderr));
         return false;
       }
@@ -383,11 +366,17 @@ class DeviceService {
         outputPath,
       ];
       final result = await _runFastboot(args, onLog: onLog);
+      final outFile = File(outputPath);
 
-      if (result.exitCode == 0 && await File(outputPath).exists()) {
+      if (result.exitCode == 0 &&
+          await outFile.exists() &&
+          await outFile.length() > 0) {
         onLog?.call(appL10n.logBackupSuccess(outputPath));
         return true;
       } else {
+        if (await outFile.exists() && await outFile.length() == 0) {
+          await outFile.delete();
+        }
         onLog?.call(appL10n.logBackupFailedTryAlt);
         return await _backupBootAlternative(
           outputPath,
@@ -419,7 +408,9 @@ class DeviceService {
       ];
       final result = await _runFastboot(args, onLog: onLog);
 
-      if (result.exitCode == 0 && await File(tempFile).exists()) {
+      if (result.exitCode == 0 &&
+          await File(tempFile).exists() &&
+          await File(tempFile).length() > 0) {
         await File(tempFile).rename(outputPath);
         return true;
       }
@@ -465,7 +456,9 @@ class DeviceService {
       final result = await _runFastboot(args, onLog: onLog);
       // Fastboot prints getvar output to stderr on most devices.
       final combined = '${result.stdout}\n${result.stderr}';
-      final match = RegExp('$varName:\\s*(\\S+)').firstMatch(combined);
+      final match = RegExp(
+        '${RegExp.escape(varName)}:\\s*(\\S+)',
+      ).firstMatch(combined);
       return match?.group(1);
     } catch (_) {
       return null;
@@ -476,129 +469,66 @@ class DeviceService {
   Future<String?> getActiveSlot({String? serial, LogCallback? onLog}) =>
       getFastbootVar('current-slot', serial: serial, onLog: onLog);
 
-  /// Ensures the ADB server daemon can start cleanly.
-  Future<bool> ensureAdbServerStarted({LogCallback? onLog}) async {
-    _lastRawError = null;
+  Future<String?> _probeToolVersion(
+    String executable,
+    List<String> args,
+    bool exists,
+  ) async {
+    if (!exists) return null;
     try {
-      if (!_skipBinaryExistsCheck && !await File(AppConfig.adbPath).exists()) {
-        _lastRawError = appL10n.errAdbNotExist(AppConfig.adbPath);
-        onLog?.call(_lastRawError!);
-        return false;
-      }
-      final res = await _runAdb(['start-server'], onLog: onLog);
-      if (res.exitCode != 0) {
-        final raw = '${res.stderr}\n${res.stdout}'.trim();
-        _lastRawError =
-            raw.isNotEmpty ? raw : 'adb start-server exited ${res.exitCode}';
-        return false;
-      }
-      return true;
-    } catch (e) {
-      _lastRawError = e.toString();
-      return false;
-    }
-  }
-
-  Future<bool> checkAdbExists() async => File(AppConfig.adbPath).exists();
-
-  Future<bool> checkFastbootExists() async =>
-      File(AppConfig.fastbootPath).exists();
-
-  Future<ToolchainDiagnostics> getToolchainDiagnostics() async {
-    final adbExists = await File(AppConfig.adbPath).exists();
-    final fastbootExists = await File(AppConfig.fastbootPath).exists();
-
-    String? adbVer;
-    if (adbExists) {
-      try {
-        final res = await _processRunner.run(
-          AppConfig.adbPath,
-          ['version'],
-          timeout: const Duration(seconds: 5),
-        );
-        if (res.exitCode == 0) {
-          adbVer = parseToolVersionLine('${res.stdout}\n${res.stderr}') ??
-              res.stdout.toString().split('\n').first.trim();
-        }
-      } catch (_) {}
-    }
-
-    String? fbVer;
-    if (fastbootExists) {
-      try {
-        final res = await _processRunner.run(
-          AppConfig.fastbootPath,
-          ['--version'],
-          timeout: const Duration(seconds: 5),
-        );
-        if (res.exitCode == 0) {
-          fbVer = parseToolVersionLine('${res.stdout}\n${res.stderr}') ??
-              res.stdout.toString().split('\n').first.trim();
-        }
-      } catch (_) {}
-    }
-
-    String? rev;
-    try {
-      final propsFile = File(AppConfig.platformToolsPropertiesPath);
-      if (await propsFile.exists()) {
-        final content = await propsFile.readAsString();
-        rev = RegExp(r'Pkg\.Revision=([^\r\n]+)').firstMatch(content)?.group(1);
+      final res = await _processRunner.run(
+        executable,
+        args,
+        timeout: const Duration(seconds: 5),
+      );
+      if (res.exitCode == 0) {
+        return parseToolVersionLine('${res.stdout}\n${res.stderr}') ??
+            res.stdout.toString().split('\n').first.trim();
       }
     } catch (_) {}
+    return null;
+  }
+
+  Future<ToolchainDiagnostics> getToolchainDiagnostics() async {
+    final adbExists =
+        _skipBinaryExistsCheck || await File(AppConfig.adbPath).exists();
+    final fastbootExists =
+        _skipBinaryExistsCheck || await File(AppConfig.fastbootPath).exists();
+
+    final probeResults = await Future.wait<Object?>([
+      _probeToolVersion(AppConfig.adbPath, ['version'], adbExists),
+      _probeToolVersion(AppConfig.fastbootPath, ['--version'], fastbootExists),
+      _readPlatformToolsRevision(),
+      File(AppConfig.kptoolsPathForSource('folkpatch')).exists(),
+      File(AppConfig.kptoolsPathForSource('apatch')).exists(),
+      File(AppConfig.sharedKptoolsPath).exists(),
+    ]);
 
     return ToolchainDiagnostics(
       adbPath: AppConfig.adbPath,
       adbExists: adbExists,
-      adbVersion: adbVer,
+      adbVersion: probeResults[0] as String?,
       fastbootPath: AppConfig.fastbootPath,
       fastbootExists: fastbootExists,
-      fastbootVersion: fbVer,
-      platformToolsRevision: rev,
-      kptoolsFolkpatchExists:
-          await File(AppConfig.kptoolsPathForSource('folkpatch')).exists(),
-      kptoolsApatchExists:
-          await File(AppConfig.kptoolsPathForSource('apatch')).exists(),
-      kptoolsSharedExists: await File(AppConfig.sharedKptoolsPath).exists(),
+      fastbootVersion: probeResults[1] as String?,
+      platformToolsRevision: probeResults[2] as String?,
+      kptoolsFolkpatchExists: probeResults[3] as bool,
+      kptoolsApatchExists: probeResults[4] as bool,
+      kptoolsSharedExists: probeResults[5] as bool,
     );
   }
 
-  Future<bool> checkDriverInstalled({LogCallback? onLog}) async {
+  Future<String?> _readPlatformToolsRevision() async {
     try {
-      onLog?.call(appL10n.logCheckAdb);
-
-      if (!await File(AppConfig.adbPath).exists()) {
-        onLog?.call(appL10n.errAdbNotExist(AppConfig.adbPath));
-        return false;
+      final propsFile = File(AppConfig.platformToolsPropertiesPath);
+      if (await propsFile.exists()) {
+        final content = await propsFile.readAsString();
+        return RegExp(
+          r'Pkg\.Revision=([^\r\n]+)',
+        ).firstMatch(content)?.group(1);
       }
-
-      final adbResult = await _runAdb(['version'], onLog: onLog);
-
-      if (adbResult.exitCode != 0) {
-        onLog?.call(appL10n.errAdbNotAvailable);
-        return false;
-      }
-
-      onLog?.call(appL10n.logCheckFastboot);
-
-      if (!await File(AppConfig.fastbootPath).exists()) {
-        onLog?.call(appL10n.errFastbootNotExist(AppConfig.fastbootPath));
-        return false;
-      }
-
-      final fastbootResult = await _runFastboot(['--version'], onLog: onLog);
-
-      if (fastbootResult.exitCode != 0) {
-        onLog?.call(appL10n.errFastbootNotAvailable);
-        return false;
-      }
-
-      onLog?.call(appL10n.logDriverCheckPassed);
-      return true;
-    } catch (e) {
-      onLog?.call(appL10n.errDriverCheckFailed(e));
-      return false;
-    }
+    } catch (_) {}
+    return null;
   }
 
   Future<ProcessResult> _runAdb(
@@ -788,9 +718,12 @@ class DeviceService {
       );
     }
     return AppError(
-      category:
-          duringFlash ? AppErrorCategory.flashing : AppErrorCategory.fastboot,
-      title: duringFlash ? l10n.errFlashBootFailed : l10n.errTitleFastbootFailed,
+      category: duringFlash
+          ? AppErrorCategory.flashing
+          : AppErrorCategory.fastboot,
+      title: duringFlash
+          ? l10n.errFlashBootFailed
+          : l10n.errTitleFastbootFailed,
       message: duringFlash
           ? l10n.errFlashBootFailed
           : l10n.errTitleFastbootFailed,
@@ -834,34 +767,6 @@ class DeviceService {
       return const {};
     }
   }
-
-  /// Checks whether [packageName] is installed on the target ADB device.
-  Future<bool> checkAppInstalled(
-    String packageName, {
-    String? serial,
-    LogCallback? onLog,
-  }) async {
-    final installed = await checkInstalledPackages(
-      {packageName},
-      serial: serial,
-      onLog: onLog,
-    );
-    return installed.contains(packageName);
-  }
-
-  Future<bool> checkAPatchInstalled({String? serial, LogCallback? onLog}) =>
-      checkAppInstalled(
-        AppConfig.apatchPackageName,
-        serial: serial,
-        onLog: onLog,
-      );
-
-  Future<bool> checkFolkPatchInstalled({String? serial, LogCallback? onLog}) =>
-      checkAppInstalled(
-        AppConfig.folkpatchPackageName,
-        serial: serial,
-        onLog: onLog,
-      );
 
   Future<bool> installApk(
     String apkPath, {

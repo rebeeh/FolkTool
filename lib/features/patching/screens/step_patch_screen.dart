@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/config/app_semantic_colors.dart';
 import '../../../core/errors/app_error.dart';
-import '../../../core/logging/log_entry.dart';
 import '../../../core/widgets/error_banner.dart';
 import '../../../core/widgets/log_console.dart';
 import '../../../generated/l10n.dart';
@@ -11,6 +10,7 @@ import '../../device/widgets/device_status_card.dart';
 import '../../settings/providers/settings_provider.dart';
 import '../providers/patch_provider.dart';
 import '../providers/version_provider.dart';
+import '../widgets/patch_export_actions.dart';
 import '../widgets/patch_inputs.dart';
 import '../widgets/patch_target_selector.dart';
 import '../widgets/version_selector.dart';
@@ -61,79 +61,66 @@ class _StepPatchScreenState extends State<StepPatchScreen> {
   }
 
   void _resetSteps() {
+    final patchProvider = context.read<PatchProvider>();
+    if (patchProvider.isRunning) return;
     setState(() {
       _currentStep = 0;
     });
-    context.read<PatchProvider>().reset();
-  }
-
-  Future<void> _exportLogs(BuildContext context) async {
-    final l10n = S.of(context);
-    final path = await context.read<PatchProvider>().exportLogs();
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.logsSaved(path))),
-      );
-    }
-  }
-
-  Future<void> _exportDiagnostics(BuildContext context) async {
-    final l10n = S.of(context);
-    final patchProvider = context.read<PatchProvider>();
-    final device = context.read<DeviceProvider>().currentDevice;
-    final redact = context.read<SettingsProvider>().redactDiagnostics;
-    final path = await patchProvider.exportDiagnostics(
-      deviceInfo: device,
-      redact: redact,
-    );
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.diagnosticsSaved(path))),
-      );
-    }
+    patchProvider.reset();
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = S.of(context);
+    final isRunning = context.select<PatchProvider, bool>((p) => p.isRunning);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.stepOperation),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: _resetSteps,
-            tooltip: l10n.reset,
-          ),
-          Selector<PatchProvider, bool>(
-            selector: (_, p) => p.logs.isNotEmpty,
-            builder: (context, hasLogs, _) {
-              if (!hasLogs) return const SizedBox.shrink();
-              return IconButton(
-                icon: const Icon(Icons.save_alt),
-                onPressed: () => _exportLogs(context),
-                tooltip: l10n.exportLogsTooltip,
-              );
-            },
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          _buildStepIndicator(context),
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 840),
-                  child: _buildCurrentStep(context),
+    return PopScope(
+      canPop: !isRunning,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(l10n.operationInProgressNavBlocked)),
+          );
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(l10n.stepOperation),
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.refresh),
+              onPressed: isRunning ? null : _resetSteps,
+              tooltip: l10n.reset,
+            ),
+            Selector<PatchProvider, bool>(
+              selector: (_, p) => p.logs.isNotEmpty,
+              builder: (context, hasLogs, _) {
+                if (!hasLogs) return const SizedBox.shrink();
+                return IconButton(
+                  icon: const Icon(Icons.save_alt),
+                  onPressed: () => exportPatchLogs(context),
+                  tooltip: l10n.exportLogsTooltip,
+                );
+              },
+            ),
+          ],
+        ),
+        body: Column(
+          children: [
+            _buildStepIndicator(context),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(20),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 840),
+                    child: _buildCurrentStep(context),
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -145,9 +132,7 @@ class _StepPatchScreenState extends State<StepPatchScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
       decoration: BoxDecoration(
         color: colorScheme.surfaceContainerLow,
-        border: Border(
-          bottom: BorderSide(color: colorScheme.outlineVariant),
-        ),
+        border: Border(bottom: BorderSide(color: colorScheme.outlineVariant)),
       ),
       child: Center(
         child: ConstrainedBox(
@@ -215,10 +200,8 @@ class _StepPatchScreenState extends State<StepPatchScreen> {
         const KpmModulesSelectorCard(),
         const SizedBox(height: 20),
         Selector<PatchProvider, ({bool isRunning, bool hasFile})>(
-          selector: (_, p) => (
-            isRunning: p.isRunning,
-            hasFile: p.selectedFilePath != null,
-          ),
+          selector: (_, p) =>
+              (isRunning: p.isRunning, hasFile: p.selectedFilePath != null),
           builder: (context, state, _) {
             final patchProvider = context.read<PatchProvider>();
             return FilledButton.icon(
@@ -226,8 +209,9 @@ class _StepPatchScreenState extends State<StepPatchScreen> {
                   ? null
                   : () async {
                       final versionProvider = context.read<VersionProvider>();
-                      final success =
-                          await patchProvider.patchOnly(versionProvider);
+                      final success = await patchProvider.patchOnly(
+                        versionProvider,
+                      );
                       if (success && mounted) {
                         _nextStep();
                       }
@@ -241,17 +225,17 @@ class _StepPatchScreenState extends State<StepPatchScreen> {
                   : const Icon(Icons.build),
               label: Text(state.isRunning ? l10n.patching : l10n.startPatch),
               style: FilledButton.styleFrom(
-                padding:
-                    const EdgeInsets.symmetric(vertical: 14, horizontal: 24),
+                padding: const EdgeInsets.symmetric(
+                  vertical: 14,
+                  horizontal: 24,
+                ),
               ),
             );
           },
         ),
         Selector<PatchProvider, ({AppError? lastError, bool canRetry})>(
-          selector: (_, p) => (
-            lastError: p.lastError,
-            canRetry: p.canSafelyRetry,
-          ),
+          selector: (_, p) =>
+              (lastError: p.lastError, canRetry: p.canSafelyRetry),
           builder: (context, errState, _) {
             if (errState.lastError == null) return const SizedBox.shrink();
             final patchProvider = context.read<PatchProvider>();
@@ -267,18 +251,15 @@ class _StepPatchScreenState extends State<StepPatchScreen> {
           },
         ),
         const SizedBox(height: 20),
-        Selector<PatchProvider, ({List<LogEntry> logs, bool isRunning})>(
+        Selector<PatchProvider, ({int revision, bool isRunning})>(
           key: _logConsoleKey,
-          selector: (_, p) => (
-            logs: List<LogEntry>.unmodifiable(p.logs),
-            isRunning: p.isRunning,
-          ),
+          selector: (_, p) => (revision: p.logRevision, isRunning: p.isRunning),
           builder: (context, logState, _) {
             final patchProvider = context.read<PatchProvider>();
             return LogConsole(
-              logs: logState.logs,
+              logs: patchProvider.logs,
               maxHeight: 220,
-              onExport: () => _exportDiagnostics(context),
+              onExport: () => exportPatchDiagnostics(context),
               onClear: logState.isRunning ? null : patchProvider.clearLogs,
             );
           },
@@ -357,11 +338,14 @@ class _StepPatchScreenState extends State<StepPatchScreen> {
     final colorScheme = Theme.of(context).colorScheme;
     final semantic = context.semantic;
 
-    return Selector<DeviceProvider,
-        ({bool hasAdb, bool hasFastboot, bool isChecking})>(
+    return Selector<
+      DeviceProvider,
+      ({bool hasAdb, bool hasFastboot, bool hasFastbootd, bool isChecking})
+    >(
       selector: (_, p) => (
         hasAdb: p.hasAdbDevice,
         hasFastboot: p.hasFastbootDevice,
+        hasFastbootd: p.hasFastbootdDevice,
         isChecking: p.isChecking,
       ),
       builder: (context, devState, _) {
@@ -379,11 +363,8 @@ class _StepPatchScreenState extends State<StepPatchScreen> {
                     ? null
                     : () async {
                         final success = await deviceProvider.rebootToFastboot();
-                        if (success) {
-                          await deviceProvider.waitForFastboot();
-                          if (deviceProvider.hasFastbootDevice && mounted) {
-                            _nextStep();
-                          }
+                        if (success && mounted) {
+                          _nextStep();
                         }
                       },
                 icon: const Icon(Icons.restart_alt),
@@ -392,44 +373,46 @@ class _StepPatchScreenState extends State<StepPatchScreen> {
               const SizedBox(height: 16),
             ],
             if (!devState.hasAdb) ...[
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: semantic.warning.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: semantic.warning.withValues(alpha: 0.35),
+              if (!devState.hasFastboot && !devState.hasFastbootd) ...[
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: semantic.warning.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: semantic.warning.withValues(alpha: 0.35),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(Icons.info, color: semantic.warning),
+                          const SizedBox(width: 8),
+                          Text(
+                            l10n.manuallyEnterFastboot,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: colorScheme.onSurface,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        l10n.manuallyEnterFastbootDesc,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(Icons.info, color: semantic.warning),
-                        const SizedBox(width: 8),
-                        Text(
-                          l10n.manuallyEnterFastboot,
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: colorScheme.onSurface,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      l10n.manuallyEnterFastbootDesc,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
+                const SizedBox(height: 16),
+              ],
               FilledButton.icon(
                 onPressed: devState.hasFastboot ? _nextStep : null,
                 icon: const Icon(Icons.arrow_forward),
@@ -456,8 +439,9 @@ class _StepPatchScreenState extends State<StepPatchScreen> {
       (p) => p.patchedFilePath,
     );
     final isRunning = context.select<PatchProvider, bool>((p) => p.isRunning);
-    final hasFastboot =
-        context.select<DeviceProvider, bool>((p) => p.hasFastbootDevice);
+    final hasFastboot = context.select<DeviceProvider, bool>(
+      (p) => p.hasFastbootDevice,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -506,11 +490,49 @@ class _StepPatchScreenState extends State<StepPatchScreen> {
                     final scaffoldMessenger = ScaffoldMessenger.of(context);
                     final deviceProvider = context.read<DeviceProvider>();
                     final patchProvider = context.read<PatchProvider>();
+                    final settingsProvider = context.read<SettingsProvider>();
 
-                    final success =
-                        await patchProvider.flashPatchedBootOnDevice(
-                      deviceProvider,
-                    );
+                    if (settingsProvider.confirmBeforeFlash) {
+                      final target = deviceProvider.selectedTargetDevice;
+                      final deviceLabel = target != null
+                          ? '${target.model ?? target.serial} (${target.localizedStateText(l10n)})'
+                          : l10n.noneDetected;
+                      final confirmed = await showDialog<bool>(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                          title: Text(l10n.confirmStepFlashTitle),
+                          content: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(l10n.confirmTargetDevice(deviceLabel)),
+                              const SizedBox(height: 6),
+                              Text(
+                                l10n.confirmBootImage(patchedFilePath),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 12),
+                              Text(l10n.confirmStepFlashBody),
+                            ],
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.of(ctx).pop(false),
+                              child: Text(l10n.cancel),
+                            ),
+                            FilledButton(
+                              onPressed: () => Navigator.of(ctx).pop(true),
+                              child: Text(l10n.flashBoot),
+                            ),
+                          ],
+                        ),
+                      );
+                      if (confirmed != true || !context.mounted) return;
+                    }
+
+                    final success = await patchProvider
+                        .flashPatchedBootOnDevice(deviceProvider);
 
                     if (success && context.mounted) {
                       scaffoldMessenger.showSnackBar(
@@ -576,10 +598,8 @@ class _StepPatchScreenState extends State<StepPatchScreen> {
           ),
         ],
         Selector<PatchProvider, ({AppError? lastError, bool canRetry})>(
-          selector: (_, p) => (
-            lastError: p.lastError,
-            canRetry: p.canSafelyRetry,
-          ),
+          selector: (_, p) =>
+              (lastError: p.lastError, canRetry: p.canSafelyRetry),
           builder: (context, errState, _) {
             if (errState.lastError == null) return const SizedBox.shrink();
             final patchProvider = context.read<PatchProvider>();
@@ -595,19 +615,16 @@ class _StepPatchScreenState extends State<StepPatchScreen> {
           },
         ),
         const SizedBox(height: 16),
-        Selector<PatchProvider, ({List<LogEntry> logs, bool isRunning})>(
+        Selector<PatchProvider, ({int revision, bool isRunning})>(
           key: _logConsoleKey,
-          selector: (_, p) => (
-            logs: List<LogEntry>.unmodifiable(p.logs),
-            isRunning: p.isRunning,
-          ),
+          selector: (_, p) => (revision: p.logRevision, isRunning: p.isRunning),
           builder: (context, logState, _) {
-            if (logState.logs.isEmpty) return const SizedBox.shrink();
             final patchProvider = context.read<PatchProvider>();
+            if (patchProvider.logs.isEmpty) return const SizedBox.shrink();
             return LogConsole(
-              logs: logState.logs,
+              logs: patchProvider.logs,
               maxHeight: 200,
-              onExport: () => _exportDiagnostics(context),
+              onExport: () => exportPatchDiagnostics(context),
               onClear: logState.isRunning ? null : patchProvider.clearLogs,
             );
           },
@@ -638,10 +655,7 @@ class _StepPatchScreenState extends State<StepPatchScreen> {
         const SizedBox(height: 4),
         Text(
           subtitle,
-          style: TextStyle(
-            fontSize: 14,
-            color: colorScheme.onSurfaceVariant,
-          ),
+          style: TextStyle(fontSize: 14, color: colorScheme.onSurfaceVariant),
         ),
       ],
     );
