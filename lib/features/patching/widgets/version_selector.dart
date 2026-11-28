@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../core/config/app_semantic_colors.dart';
 import '../../../generated/l10n.dart';
 import '../models/kp_version.dart';
+import '../providers/patch_provider.dart';
 import '../providers/version_provider.dart';
 
 class VersionSelector extends StatelessWidget {
@@ -108,33 +109,40 @@ class VersionSelector extends StatelessWidget {
         DropdownMenuItem<KpVersion>(
           value: selected,
           child: _buildVersionItem(context, selected!),
-        )
-      else
-        DropdownMenuItem<KpVersion>(
-          value: null,
-          child: Row(
-            children: [
-              Icon(Icons.add_circle_outline,
-                  color: Colors.orange[600], size: 18),
-              const SizedBox(width: 8),
-              Text(l10n.customVersion, style: const TextStyle(fontSize: 13)),
-            ],
-          ),
         ),
+      DropdownMenuItem<KpVersion>(
+        value: null,
+        child: Row(
+          children: [
+            Icon(Icons.add_circle_outline, color: Colors.orange[600], size: 18),
+            const SizedBox(width: 8),
+            Text(l10n.customVersion, style: const TextStyle(fontSize: 13)),
+          ],
+        ),
+      ),
     ];
+
+    bool isRunning;
+    try {
+      isRunning = context.select<PatchProvider, bool>((p) => p.isRunning);
+    } on ProviderNotFoundException {
+      isRunning = false;
+    }
 
     return DropdownButtonFormField<KpVersion>(
       key: ValueKey('${versionProvider.currentTarget.name}_${selected?.id}'),
       initialValue: selected,
       isExpanded: true,
       items: items,
-      onChanged: (KpVersion? version) async {
-        if (version == null) {
-          await _selectCustomVersion(context, versionProvider);
-        } else {
-          versionProvider.selectVersion(version);
-        }
-      },
+      onChanged: isRunning
+          ? null
+          : (KpVersion? version) async {
+              if (version == null) {
+                await _selectCustomVersion(context, versionProvider);
+              } else {
+                versionProvider.selectVersion(version);
+              }
+            },
     );
   }
 
@@ -147,11 +155,7 @@ class VersionSelector extends StatelessWidget {
     );
   }
 
-  Widget _buildVersionDetailsCard(
-    BuildContext context,
-    KpVersion v,
-    S l10n,
-  ) {
+  Widget _buildVersionDetailsCard(BuildContext context, KpVersion v, S l10n) {
     final colorScheme = Theme.of(context).colorScheme;
     final semantic = context.semantic;
     final notes = v.localizedNotes(l10n);
@@ -159,8 +163,8 @@ class VersionSelector extends StatelessWidget {
     final channelLabel = v.isPrerelease
         ? l10n.versionChannelPrerelease
         : (v.isLegacyChannel
-            ? l10n.versionChannelLegacy
-            : l10n.versionChannelStable);
+              ? l10n.versionChannelLegacy
+              : l10n.versionChannelStable);
 
     return Container(
       width: double.infinity,
@@ -207,8 +211,11 @@ class VersionSelector extends StatelessWidget {
             spacing: 14,
             runSpacing: 6,
             children: [
-              _metaItem(context, l10n.versionManagerLabel,
-                  '${v.source.displayName} ${v.managerVersion}'),
+              _metaItem(
+                context,
+                l10n.versionManagerLabel,
+                '${v.source.displayName} ${v.managerVersion}',
+              ),
               _metaItem(context, l10n.versionKpLabel, v.version),
               if (v.releaseDate.isNotEmpty)
                 _metaItem(context, l10n.versionReleaseDateLabel, v.releaseDate),
@@ -285,7 +292,11 @@ class VersionSelector extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: fg),
+        style: TextStyle(
+          fontSize: 10.5,
+          fontWeight: FontWeight.w600,
+          color: fg,
+        ),
       ),
     );
   }
@@ -329,15 +340,15 @@ class VersionSelector extends StatelessWidget {
           Expanded(
             child: Text(
               l10n.noVersionsAvailable,
-              style:
-                  TextStyle(fontSize: 12, color: colorScheme.onErrorContainer),
+              style: TextStyle(
+                fontSize: 12,
+                color: colorScheme.onErrorContainer,
+              ),
             ),
           ),
           TextButton(
-            onPressed: () => _selectCustomVersion(
-              context,
-              context.read<VersionProvider>(),
-            ),
+            onPressed: () =>
+                _selectCustomVersion(context, context.read<VersionProvider>()),
             child: Text(l10n.customVersion),
           ),
         ],
@@ -356,8 +367,10 @@ class VersionSelector extends StatelessWidget {
       dialogTitle: l10n.selectCustomVersion,
     );
 
-    if (result != null && result.files.single.path != null) {
-      final filePath = result.files.single.path!;
+    if (result != null &&
+        result.files.isNotEmpty &&
+        result.files.first.path != null) {
+      final filePath = result.files.first.path!;
       final success = await versionProvider.selectCustomVersion(filePath);
 
       if (context.mounted) {

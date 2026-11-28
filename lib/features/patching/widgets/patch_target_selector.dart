@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../generated/l10n.dart';
 import '../models/patch_target.dart';
+import '../providers/patch_provider.dart';
 import '../providers/version_provider.dart';
 
 class PatchTargetSelector extends StatelessWidget {
@@ -11,6 +12,12 @@ class PatchTargetSelector extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = S.of(context);
     final colorScheme = Theme.of(context).colorScheme;
+    bool isRunning;
+    try {
+      isRunning = context.select<PatchProvider, bool>((p) => p.isRunning);
+    } on ProviderNotFoundException {
+      isRunning = false;
+    }
 
     return Card(
       child: Padding(
@@ -20,8 +27,11 @@ class PatchTargetSelector extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(Icons.shield_outlined,
-                    color: colorScheme.primary, size: 20),
+                Icon(
+                  Icons.shield_outlined,
+                  color: colorScheme.primary,
+                  size: 20,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Column(
@@ -73,13 +83,15 @@ class PatchTargetSelector extends StatelessWidget {
                           );
                         }).toList(),
                         selected: {currentTarget},
-                        onSelectionChanged: (selection) {
-                          if (selection.isNotEmpty) {
-                            context
-                                .read<VersionProvider>()
-                                .setTarget(selection.first);
-                          }
-                        },
+                        onSelectionChanged: isRunning
+                            ? null
+                            : (selection) {
+                                if (selection.isNotEmpty) {
+                                  context.read<VersionProvider>().setTarget(
+                                    selection.first,
+                                  );
+                                }
+                              },
                       ),
                     ),
                     const SizedBox(height: 8),

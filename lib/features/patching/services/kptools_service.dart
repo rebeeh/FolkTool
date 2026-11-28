@@ -6,6 +6,7 @@ import '../../../core/process/process_runner.dart';
 import '../models/kp_version.dart';
 import '../models/patch_result.dart';
 import '../models/patch_target.dart';
+import 'safety_service.dart';
 
 typedef PatchLogCallback = void Function(String line);
 
@@ -13,11 +14,13 @@ class KpToolsService {
   final ProcessRunner _processRunner;
 
   KpToolsService({ProcessRunner? processRunner})
-      : _processRunner = processRunner ??
-            const DefaultProcessRunner(timeout: Duration(seconds: 60));
+    : _processRunner =
+          processRunner ??
+          const DefaultProcessRunner(timeout: Duration(seconds: 60));
 
   Future<String> _resolveKptoolsExecutable(KpVersion? kpVersion) async {
-    final preferred = kpVersion?.kptoolsPath ??
+    final preferred =
+        kpVersion?.kptoolsPath ??
         AppConfig.kptoolsPathForSource(
           (kpVersion?.source ?? PatchTarget.folkpatch).directoryName,
         );
@@ -68,6 +71,9 @@ class KpToolsService {
         );
       }
 
+      final inputHasAndroidMagic = await SafetyService.hasAndroidBootMagic(
+        inputPath,
+      );
       final workDir = await Directory.systemTemp.createTemp('folkpatch_');
       onLog?.call(l10n.logWorkDir(workDir.path));
 
@@ -98,10 +104,7 @@ class KpToolsService {
 
         final kernelPath = p.join(workDir.path, 'kernel');
         if (!await File(kernelPath).exists()) {
-          return PatchResult.failure(
-            l10n.errKernelNotFound,
-            logs: logs,
-          );
+          return PatchResult.failure(l10n.errKernelNotFound, logs: logs);
         }
         onLog?.call(l10n.logUnpackSuccess(kernelPath));
 
@@ -121,8 +124,9 @@ class KpToolsService {
         ];
 
         final kpmPaths = <String>[];
-        for (final module in kpmModules) {
-          final fileName = p.basename(module);
+        for (var i = 0; i < kpmModules.length; i++) {
+          final module = kpmModules[i];
+          final fileName = '${i}_${p.basename(module)}';
           final workModulePath = p.join(workDir.path, fileName);
           await File(module).copy(workModulePath);
           kpmPaths.add(fileName);
@@ -151,15 +155,12 @@ class KpToolsService {
         }
 
         if (!await File(kernelPath).exists()) {
-          return PatchResult.failure(
-            l10n.errOutputKernelNotFound,
-            logs: logs,
-          );
+          return PatchResult.failure(l10n.errOutputKernelNotFound, logs: logs);
         }
         onLog?.call(l10n.logPatchSuccess);
 
         onLog?.call(l10n.logRepacking);
-        await _runKptools(
+        final repackResult = await _runKptools(
           ['repack', workBootImg],
           executablePath: kptoolsPath,
           workDir: workDir.path,
@@ -169,24 +170,29 @@ class KpToolsService {
           },
         );
 
-        final newBootPath = p.join(workDir.path, 'new-boot.img');
+        final newBootFile = File(p.join(workDir.path, 'new-boot.img'));
+        final newBootExists = await newBootFile.exists();
+        final newBootSize = newBootExists ? await newBootFile.length() : 0;
 
-        if (await File(newBootPath).exists()) {
-          await File(newBootPath).copy(outputPath);
-          final size = await File(outputPath).length();
-          onLog?.call(
-            l10n.logRepackSuccess(
-              outputPath,
-              (size / 1024 / 1024).toStringAsFixed(2),
-            ),
-          );
-          return PatchResult.success(outputPath, logs: logs);
-        } else {
-          return PatchResult.failure(
-            l10n.errRepackFailed,
-            logs: logs,
-          );
+        if (repackResult.exitCode != 0 || !newBootExists || newBootSize == 0) {
+          return PatchResult.failure(l10n.errRepackFailed, logs: logs);
         }
+
+        if (inputHasAndroidMagic &&
+            !await SafetyService.hasAndroidBootMagic(newBootFile.path)) {
+          return PatchResult.failure(l10n.errRepackFailed, logs: logs);
+        }
+
+        await File(outputPath).parent.create(recursive: true);
+        await newBootFile.copy(outputPath);
+        final size = await File(outputPath).length();
+        onLog?.call(
+          l10n.logRepackSuccess(
+            outputPath,
+            (size / 1024 / 1024).toStringAsFixed(2),
+          ),
+        );
+        return PatchResult.success(outputPath, logs: logs);
       } finally {
         try {
           await workDir.delete(recursive: true);
@@ -196,101 +202,9 @@ class KpToolsService {
         }
       }
     } catch (e) {
-      return PatchResult.failure(
-        l10n.errPatchException(e),
-        logs: logs,
-      );
-    }
-  }
-
-  Future<PatchResult> unpatchBootImage({
-    required String inputPath,
-    required String outputPath,
-    PatchLogCallback? onLog,
-  }) async {
-    final logs = <String>[];
-    final l10n = appL10n;
-
-    try {
-      final result = await _runKptools(
-        ['-u', '-i', inputPath, '-o', outputPath],
-        onLog: (line) {
-          logs.add(line);
-          onLog?.call(line);
-        },
-      );
-
-      if (result.exitCode == 0 && await File(outputPath).exists()) {
-        return PatchResult.success(outputPath, logs: logs);
-      } else {
-        return PatchResult.failure(
-          l10n.errPatchFailed(result.stderr),
-          logs: logs,
-        );
-      }
-    } catch (e) {
       return PatchResult.failure(l10n.errPatchException(e), logs: logs);
     }
   }
-
-  Future<String?> unpackBootImage(
-    String inputPath, {
-    PatchLogCallback? onLog,
-  }) async {
-    try {
-      final result = await _runKptools(['unpack', inputPath], onLog: onLog);
-
-      if (result.exitCode == 0) {
-        final dir = p.dirname(inputPath);
-        final kernelPath = p.join(dir, 'kernel');
-        if (await File(kernelPath).exists()) {
-          return kernelPath;
-        }
-      }
-      return null;
-    } catch (e) {
-      onLog?.call(appL10n.logUnpackException(e));
-      return null;
-    }
-  }
-
-  Future<String?> repackBootImage(
-    String inputPath,
-    String outputPath, {
-    PatchLogCallback? onLog,
-  }) async {
-    try {
-      final result = await _runKptools(
-        ['repack', inputPath, '-o', outputPath],
-        onLog: onLog,
-      );
-
-      if (result.exitCode == 0 && await File(outputPath).exists()) {
-        return outputPath;
-      }
-      return null;
-    } catch (e) {
-      onLog?.call(appL10n.logRepackException(e));
-      return null;
-    }
-  }
-
-  Future<String> listPatchInfo(
-    String inputPath, {
-    PatchLogCallback? onLog,
-  }) async {
-    try {
-      final result =
-          await _runKptools(['-l', '-i', inputPath], onLog: onLog);
-      return result.stdout.toString();
-    } catch (e) {
-      return appL10n.logListPatchInfoFailed(e);
-    }
-  }
-
-  Future<bool> checkKpimgExists() => File(_getKpimgPath()).exists();
-
-  Future<bool> checkKptoolsExists() => File(AppConfig.kptoolsPath).exists();
 
   String _getKpimgPath() => AppConfig.fallbackKpimgPath;
 
