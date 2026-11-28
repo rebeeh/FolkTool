@@ -4,13 +4,16 @@ import 'package:path/path.dart' as p;
 
 /// Application metadata, execution timeouts, preference keys, and memoized asset paths.
 abstract final class AppConfig {
-  static const String appVersion =
-      String.fromEnvironment('APP_VERSION', defaultValue: '1.7.0');
-  static const String appBuildNumber =
-      String.fromEnvironment('APP_BUILD_NUMBER', defaultValue: '5');
+  static const String appVersion = String.fromEnvironment(
+    'APP_VERSION',
+    defaultValue: '1.7.0',
+  );
+  static const String appBuildNumber = String.fromEnvironment(
+    'APP_BUILD_NUMBER',
+    defaultValue: '5',
+  );
   static const String appDisplayVersion = '$appVersion+$appBuildNumber';
   static const String appName = 'FolkTool';
-  static const String appFullName = 'FolkTool - KernelPatch Auto Flash Tool';
   static const String githubRepoOwner = 'LyraVoid';
   static const String githubRepoName = 'FolkTool';
 
@@ -27,7 +30,6 @@ abstract final class AppConfig {
   static const int adbTimeoutSeconds = 30;
   static const int fastbootTimeoutSeconds = 60;
   static const int flashTimeoutSeconds = 120;
-  static const int rebootWaitSeconds = 5;
 
   static const int maxRecentFiles = 10;
   static const String recentFilesKey = 'recent_files';
@@ -69,8 +71,9 @@ abstract final class AppConfig {
         !exePath.contains(r'\build\') &&
         !exePath.contains('/build/')) {
       final binDir = Directory(p.join(exeFile.parent.path, 'bin'));
-      final kpVersionsDir =
-          Directory(p.join(exeFile.parent.path, 'kp_versions'));
+      final kpVersionsDir = Directory(
+        p.join(exeFile.parent.path, 'kp_versions'),
+      );
       isRelease = binDir.existsSync() && kpVersionsDir.existsSync();
     }
 
@@ -97,7 +100,8 @@ abstract final class AppConfig {
 
     dir = Directory.current;
     for (int i = 0; i < 5; i++) {
-      final hasLayout = Directory(p.join(dir.path, 'bin')).existsSync() &&
+      final hasLayout =
+          Directory(p.join(dir.path, 'bin')).existsSync() &&
           Directory(p.join(dir.path, 'apk')).existsSync() &&
           Directory(p.join(dir.path, 'kp_versions')).existsSync();
       if (hasLayout) return dir.path;
@@ -185,14 +189,14 @@ abstract final class AppConfig {
 
   static String get sharedKptoolsPath =>
       p.join(kpVersionsBasePath, 'windows', 'kptools.exe');
-  static String get folkpatchVersionsPath =>
-      p.join(kpVersionsBasePath, 'folkpatch');
-  static String get apatchVersionsPath =>
-      p.join(kpVersionsBasePath, 'apatch');
 
   static String kptoolsPathForSource(String sourceDirectoryName) {
-    final targetSpecific =
-        p.join(kpVersionsBasePath, sourceDirectoryName, 'windows', 'kptools.exe');
+    final targetSpecific = p.join(
+      kpVersionsBasePath,
+      sourceDirectoryName,
+      'windows',
+      'kptools.exe',
+    );
     if (File(targetSpecific).existsSync()) {
       return targetSpecific;
     }
