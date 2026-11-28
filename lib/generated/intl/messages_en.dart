@@ -20,179 +20,171 @@ typedef String MessageIfAbsent(String messageStr, List<dynamic> args);
 class MessageLookup extends MessageLookupByLibrary {
   String get localeName => 'en';
 
-  static String m0(serial) => "ADB Device Offline (${serial})";
+  static String m0(Object serial) => "ADB Device Offline (${serial})";
 
-  static String m1(version) => "Android ${version}";
+  static String m1(Object version) => "Android ${version}";
 
-  static String m2(version) => "FolkTool v${version}";
+  static String m2(Object version) => "FolkTool v${version}";
 
-  static String m3(version, build) => "FolkTool v${version} (Build ${build})";
+  static String m3(Object version, Object build) => "FolkTool v${version} (Build ${build})";
 
-  static String m4(percent) => "Battery ${percent}%";
+  static String m4(Object percent) => "Battery ${percent}%";
 
-  static String m5(pkg) => "Package: ${pkg}";
+  static String m5(Object pkg) => "Package: ${pkg}";
 
-  static String m6(version) => "Bundled ${version}";
+  static String m6(Object version) => "Bundled ${version}";
 
-  static String m7(path) => "Boot Image: ${path}";
+  static String m7(Object path) => "Boot Image: ${path}";
 
-  static String m8(version) => "Version: ${version}";
+  static String m8(Object version) => "Version: ${version}";
 
-  static String m9(target) => "Patch Target: ${target}";
+  static String m9(Object target) => "Patch Target: ${target}";
 
-  static String m10(device) => "Target Device: ${device}";
+  static String m10(Object device) => "Target Device: ${device}";
 
-  static String m11(count) => "Deleted ${count} saved log file(s)";
+  static String m11(Object count) => "Deleted ${count} saved log file(s)";
 
-  static String m12(path) => "Diagnostics saved: ${path}";
+  static String m12(Object path) => "Diagnostics saved: ${path}";
 
-  static String m13(name) => "Install ${name}?";
+  static String m13(Object code) => "Driver installer failed with exit code ${code}.";
 
-  static String m14(status) => "Driver installer launched (Signature: ${status}). Reconnect device or reboot Windows if needed.";
+  static String m14(Object code, Object detail) => "Driver installer failed (exit code ${code}): ${detail}";
 
-  static String m15(publisher) => "Publisher: ${publisher}";
+  static String m15(Object status) => "Authenticode signature status is \"${status}\". Refusing to run unverified installer automatically.";
 
-  static String m16(modes) => "Supported Modes: ${modes}";
+  static String m16(Object name) => "Install ${name}?";
 
-  static String m17(path) => "ADB executable does not exist: ${path}";
+  static String m17(Object status) => "Driver installer launched (Signature: ${status}). Reconnect device or reboot Windows if needed.";
 
-  static String m18(path) => "APK file does not exist: ${path}";
+  static String m18(Object publisher) => "Publisher: ${publisher}";
 
-  static String m19(error) => "Backup exception: ${error}";
+  static String m19(Object modes) => "Supported Modes: ${modes}";
 
-  static String m20(error) => "Failed to check installed apps: ${error}";
+  static String m20(Object path) => "ADB executable does not exist: ${path}";
 
-  static String m21(error) => "Driver check failed: ${error}";
+  static String m21(Object path) => "APK file does not exist: ${path}";
 
-  static String m22(path) => "Fastboot executable does not exist: ${path}";
+  static String m22(Object error) => "Backup exception: ${error}";
 
-  static String m23(error) => "Flash exception: ${error}";
+  static String m23(Object error) => "Failed to check installed apps: ${error}";
 
-  static String m24(error) => "Flash failed: ${error}";
+  static String m24(Object path) => "Fastboot executable does not exist: ${path}";
 
-  static String m25(error) => "Failed to get ADB devices: ${error}";
+  static String m25(Object error) => "Flash exception: ${error}";
 
-  static String m26(error) => "Failed to get Fastboot devices: ${error}";
+  static String m26(Object error) => "Flash failed: ${error}";
 
-  static String m27(path) => "Input file does not exist: ${path}";
+  static String m27(Object error) => "Failed to get ADB devices: ${error}";
 
-  static String m28(error) => "APK installation exception: ${error}";
+  static String m28(Object error) => "Failed to get Fastboot devices: ${error}";
 
-  static String m29(error) => "APK installation failed: ${error}";
+  static String m29(Object path) => "Input file does not exist: ${path}";
 
-  static String m30(path) => "Kpimg file does not exist: ${path}";
+  static String m30(Object error) => "APK installation exception: ${error}";
 
-  static String m31(path) => "Kptools file does not exist: ${path}";
+  static String m31(Object error) => "APK installation failed: ${error}";
 
-  static String m32(serial) => "Device ${serial} is in userspace fastbootd mode; reboot to Bootloader Fastboot before flashing boot.";
+  static String m32(Object path) => "Kpimg file does not exist: ${path}";
 
-  static String m33(path) => "One of the selected KPM modules is missing or empty: ${path}";
+  static String m33(Object path) => "Kptools file does not exist: ${path}";
 
-  static String m34(tool) => "Bundled tool ${tool} was not found at expected path.";
+  static String m34(Object serial) => "Device ${serial} is in userspace fastbootd mode; reboot to Bootloader Fastboot before flashing boot.";
 
-  static String m35(serial) => "Device ${serial} is offline and unresponsive.";
+  static String m35(Object path) => "One of the selected KPM modules is missing or empty: ${path}";
 
-  static String m36(serial) => "Device ${serial} has not authorized USB debugging.";
+  static String m36(Object tool) => "Bundled tool ${tool} was not found at expected path.";
 
-  static String m37(error) => "Patch exception: ${error}";
+  static String m37(Object serial) => "Device ${serial} is offline and unresponsive.";
 
-  static String m38(error) => "Patch failed: ${error}";
+  static String m38(Object serial) => "Device ${serial} has not authorized USB debugging.";
 
-  static String m39(error) => "Reboot exception: ${error}";
+  static String m39(Object error) => "Patch exception: ${error}";
 
-  static String m40(error) => "Reboot failed: ${error}";
+  static String m40(Object error) => "Patch failed: ${error}";
 
-  static String m41(tool) => "Missing Required Tool (${tool})";
+  static String m41(Object error) => "Reboot exception: ${error}";
 
-  static String m42(error) => "Unpack failed: ${error}";
+  static String m42(Object error) => "Reboot failed: ${error}";
 
-  static String m43(stage) => "Stage: ${stage}";
+  static String m43(Object tool) => "Missing Required Tool (${tool})";
 
-  static String m44(reason) => "Why: ${reason}";
+  static String m44(Object error) => "Unpack failed: ${error}";
 
-  static String m45(serial) => "Userspace Fastbootd Active (${serial})";
+  static String m45(Object stage) => "Stage: ${stage}";
 
-  static String m46(error) => "Failed to launch installer: ${error}";
+  static String m46(Object reason) => "Why: ${reason}";
 
-  static String m47(msg) => "${msg} Reconnect your device or reboot Windows if needed.";
+  static String m47(Object serial) => "Userspace Fastbootd Active (${serial})";
 
-  static String m48(name) => "${name} installation failed";
+  static String m48(Object error) => "Failed to launch installer: ${error}";
 
-  static String m49(name) => "${name} installed successfully";
+  static String m49(Object msg) => "${msg} Reconnect your device or reboot Windows if needed.";
 
-  static String m50(path) => "Boot backup complete: ${path}";
+  static String m50(Object name) => "${name} installation failed";
 
-  static String m51(path) => "Backup successful: ${path}";
+  static String m51(Object name) => "${name} installed successfully";
 
-  static String m52(error) => "Failed to clean temporary files: ${error}";
+  static String m52(Object path) => "Boot backup complete: ${path}";
 
-  static String m53(path) => "Copied to ${path}";
+  static String m53(Object path) => "Backup successful: ${path}";
 
-  static String m54(cmd) => "Executing: ${cmd}";
+  static String m54(Object error) => "Failed to clean temporary files: ${error}";
 
-  static String m55(serial) => "Fastboot device detected: ${serial}";
+  static String m55(Object path) => "Copied to ${path}";
 
-  static String m56(path) => "File saved: ${path}";
+  static String m56(Object cmd) => "Executing: ${cmd}";
 
-  static String m57(path) => "Flashing: ${path}";
+  static String m57(Object serial) => "Fastboot device detected: ${serial}";
 
-  static String m58(path) => "Input file: ${path}";
+  static String m58(Object path) => "File saved: ${path}";
 
-  static String m59(path) => "Installing APK: ${path}";
+  static String m59(Object path) => "Flashing: ${path}";
 
-  static String m60(path) => "Kpimg path: ${path}";
+  static String m60(Object path) => "Input file: ${path}";
 
-  static String m61(module) => "KPM Module: ${module}";
+  static String m61(Object path) => "Installing APK: ${path}";
 
-  static String m62(path) => "Kptools path: ${path}";
+  static String m62(Object path) => "Kpimg path: ${path}";
 
-  static String m63(error) => "Failed to list patch info: ${error}";
+  static String m63(Object module) => "KPM Module: ${module}";
 
-  static String m64(error) => "Operation error: ${error}";
+  static String m64(Object path) => "Kptools path: ${path}";
 
-  static String m65(path) => "Output file: ${path}";
+  static String m65(Object path) => "Output file: ${path}";
 
-  static String m66(path) => "Patch complete: ${path}";
+  static String m66(Object path) => "Patch complete: ${path}";
 
-  static String m67(error) => "Patch exception: ${error}";
+  static String m67(Object error) => "Patch exception: ${error}";
 
-  static String m68(error) => "Patch failed: ${error}";
+  static String m68(Object path, Object size) => "Repacked: ${path} (${size} MB)";
 
-  static String m69(error) => "Repack exception: ${error}";
+  static String m69(Object path) => "Unpacked kernel: ${path}";
 
-  static String m70(path, size) => "Repacked: ${path} (${size} MB)";
+  static String m70(Object timeout) => "Waiting for fastboot device (${timeout} seconds)";
 
-  static String m71(error) => "Unpack exception: ${error}";
+  static String m71(Object dir) => "Working directory: ${dir}";
 
-  static String m72(path) => "Unpacked kernel: ${path}";
+  static String m72(Object path) => "Logs saved: ${path}";
 
-  static String m73(timeout) => "Waiting for fastboot device (${timeout} seconds)";
+  static String m73(Object version) => "New version available: ${version}";
 
-  static String m74(dir) => "Working directory: ${dir}";
+  static String m74(Object serial) => "Serial: ${serial}";
 
-  static String m75(path) => "Logs saved: ${path}";
+  static String m75(Object appName, Object version) => "${appName} v${version} • Runs with explicit preflight checks, signed driver verification, and standard Windows security policies.";
 
-  static String m76(version) => "New version available: ${version}";
+  static String m76(Object error) => "Unable to open official Samsung page: ${error}";
 
-  static String m77(count) => "Selected (${count})";
+  static String m77(Object error) => "Unable to open link: ${error}";
 
-  static String m78(serial) => "Serial: ${serial}";
+  static String m78(Object mode, Object serial) => "Unsupported USB Mode (${mode}): ${serial}";
 
-  static String m79(appName, version) => "${appName} v${version} • Runs with explicit preflight checks, signed driver verification, and standard Windows security policies.";
+  static String m79(Object serial) => "USB Debugging Unauthorized (${serial})";
 
-  static String m80(error) => "Unable to open official Samsung page: ${error}";
+  static String m80(Object version) => "Selected version (${version}) is an older release without built-in kptools unpack or newer GKI 6.x patches. Prefer 0.13.8+ unless targeting an older kernel.";
 
-  static String m81(error) => "Unable to open link: ${error}";
+  static String m81(Object kernel, Object range) => "Kernel version ${kernel} may be outside the supported ${range} range for this KernelPatch release.";
 
-  static String m82(mode, serial) => "Unsupported USB Mode (${mode}): ${serial}";
-
-  static String m83(serial) => "USB Debugging Unauthorized (${serial})";
-
-  static String m84(version) => "Selected version (${version}) is an older release without built-in kptools unpack or newer GKI 6.x patches. Prefer 0.13.8+ unless targeting an older kernel.";
-
-  static String m85(kernel, range) => "Kernel version ${kernel} may be outside the supported ${range} range for this KernelPatch release.";
-
-  static String m86(percent, minPercent) => "Device battery is low (${percent}%). Charge above ${minPercent}% before flashing.";
+  static String m82(Object percent, Object minPercent) => "Device battery is low (${percent}%). Charge above ${minPercent}% before flashing.";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -207,7 +199,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "androidVersionLabel": m1,
     "apatchDesc": MessageLookupByLibrary.simpleMessage("Android kernel-level root solution"),
     "apatchSubtitle": MessageLookupByLibrary.simpleMessage("bmax121 Official Upstream"),
-    "appFullName": MessageLookupByLibrary.simpleMessage("FolkTool - KernelPatch Auto Flash Tool"),
     "appName": MessageLookupByLibrary.simpleMessage("FolkTool"),
     "appVersion": m2,
     "appVersionWithBuild": m3,
@@ -246,6 +237,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "confirmPatchTarget": m9,
     "confirmQuickFlashBody": MessageLookupByLibrary.simpleMessage("This will patch the boot image, reboot to Bootloader Fastboot, and flash the boot partition. Ensure your bootloader is unlocked and do not disconnect USB during flashing."),
     "confirmQuickFlashTitle": MessageLookupByLibrary.simpleMessage("Confirm One-Click Flash"),
+    "confirmStepFlashBody": MessageLookupByLibrary.simpleMessage("This will write the patched boot image directly to your device boot partition in Fastboot mode. Ensure your bootloader is unlocked and do not disconnect USB."),
+    "confirmStepFlashTitle": MessageLookupByLibrary.simpleMessage("Confirm Boot Partition Flash"),
     "confirmTargetDevice": m10,
     "connectFastbootToRestore": MessageLookupByLibrary.simpleMessage("Connect device in Fastboot mode to restore stock boot."),
     "copyDetails": MessageLookupByLibrary.simpleMessage("Copy Details"),
@@ -279,19 +272,28 @@ class MessageLookup extends MessageLookupByLibrary {
     "dismiss": MessageLookupByLibrary.simpleMessage("Dismiss"),
     "download": MessageLookupByLibrary.simpleMessage("Download"),
     "downloadOfficialSamsungDriver": MessageLookupByLibrary.simpleMessage("Download Official Samsung USB Driver"),
+    "driverBadgeLegacySha1": MessageLookupByLibrary.simpleMessage("Legacy SHA-1"),
+    "driverBadgeOfficialSigned": MessageLookupByLibrary.simpleMessage("Signed (Official)"),
+    "driverBadgeUnsignedBlocked": MessageLookupByLibrary.simpleMessage("Unsigned (Blocked)"),
+    "driverBlockedUnsignedNotice": MessageLookupByLibrary.simpleMessage("Blocked by security policy: no valid Authenticode signature. Install via Windows Update or the manufacturer's signed package."),
+    "driverErrFailedCode": m13,
+    "driverErrFailedDetail": m14,
+    "driverErrNotFound": MessageLookupByLibrary.simpleMessage("Driver executable not found after extraction."),
+    "driverErrSignatureBlocked": m15,
+    "driverErrUacCancelled": MessageLookupByLibrary.simpleMessage("Administrator permission (UAC) prompt was cancelled by the user."),
     "driverHelpGuide": MessageLookupByLibrary.simpleMessage("• ADB Driver: Required when Android is booted with USB Debugging enabled.\n• Fastboot Driver: Required in Bootloader mode. If Device Manager shows an unknown \"Android\" device with a yellow triangle, open Windows Update -> Optional Updates -> Driver Updates and install \"Android Bootloader Interface\".\n• Administrator Permission: Driver installers require Windows UAC approval and Authenticode signature verification."),
     "driverInstall": MessageLookupByLibrary.simpleMessage("Driver Install"),
-    "driverInstallConfirmTitle": m13,
+    "driverInstallConfirmTitle": m16,
     "driverInstallPage": MessageLookupByLibrary.simpleMessage("Driver Installation"),
+    "driverInstallRebootRequired": MessageLookupByLibrary.simpleMessage("Driver installation completed; reboot Windows to finish applying changes."),
     "driverInstallSubtitle": MessageLookupByLibrary.simpleMessage("Install the driver to resolve missing driver issues"),
-    "driverLaunchedResult": m14,
-    "driverPublisherLabel": m15,
+    "driverLaunchedResult": m17,
+    "driverPublisherLabel": m18,
     "driverSignatureNotice": MessageLookupByLibrary.simpleMessage("FolkTool will verify the installer Authenticode signature and then request Windows Administrator (UAC) permission to install the driver."),
-    "driverSupportedModesLabel": m16,
-    "errAdbNotAvailable": MessageLookupByLibrary.simpleMessage("ADB is not available"),
-    "errAdbNotExist": m17,
-    "errApkNotFound": m18,
-    "errBackupException": m19,
+    "driverSupportedModesLabel": m19,
+    "errAdbNotExist": m20,
+    "errApkNotFound": m21,
+    "errBackupException": m22,
     "errCatAdb": MessageLookupByLibrary.simpleMessage("ADB"),
     "errCatApplication": MessageLookupByLibrary.simpleMessage("Application"),
     "errCatCompatibility": MessageLookupByLibrary.simpleMessage("Compatibility"),
@@ -306,21 +308,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "errCatNetwork": MessageLookupByLibrary.simpleMessage("Network"),
     "errCatPermission": MessageLookupByLibrary.simpleMessage("Permission"),
     "errCatProcess": MessageLookupByLibrary.simpleMessage("Process"),
-    "errCheckClientFailed": m20,
-    "errDriverCheckFailed": m21,
-    "errFastbootNotAvailable": MessageLookupByLibrary.simpleMessage("Fastboot is not available"),
-    "errFastbootNotExist": m22,
+    "errCheckClientFailed": m23,
+    "errFastbootNotExist": m24,
     "errFlashBootFailed": MessageLookupByLibrary.simpleMessage("Failed to flash boot partition"),
-    "errFlashException": m23,
-    "errFlashFailed": m24,
-    "errGetAdbFailed": m25,
-    "errGetFastbootFailed": m26,
-    "errInputNotExist": m27,
-    "errInstallApkException": m28,
-    "errInstallApkFailed": m29,
+    "errFlashException": m25,
+    "errFlashFailed": m26,
+    "errGetAdbFailed": m27,
+    "errGetFastbootFailed": m28,
+    "errInputNotExist": m29,
+    "errInstallApkException": m30,
+    "errInstallApkFailed": m31,
     "errKernelNotFound": MessageLookupByLibrary.simpleMessage("Kernel file not found"),
-    "errKpimgNotExist": m30,
-    "errKptoolsNotExist": m31,
+    "errKpimgNotExist": m32,
+    "errKptoolsNotExist": m33,
     "errMsgAdbFailed": MessageLookupByLibrary.simpleMessage("An ADB command failed to complete."),
     "errMsgAdbPortConflict": MessageLookupByLibrary.simpleMessage("The ADB daemon could not start or bind to port 5037."),
     "errMsgAdbTimeout": MessageLookupByLibrary.simpleMessage("The device did not respond to the ADB command within the expected time."),
@@ -331,15 +331,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "errMsgFastbootPermission": MessageLookupByLibrary.simpleMessage("Windows denied access to the Fastboot USB interface."),
     "errMsgFastbootTimeout": MessageLookupByLibrary.simpleMessage("Timed out waiting for the device to appear in Fastboot mode."),
     "errMsgFastbootTimeoutCmd": MessageLookupByLibrary.simpleMessage("Fastboot did not respond in time."),
-    "errMsgFastbootdBlocked": m32,
-    "errMsgInvalidKpm": m33,
+    "errMsgFastbootdBlocked": m34,
+    "errMsgInvalidKpm": m35,
     "errMsgMissingKpimg": MessageLookupByLibrary.simpleMessage("The selected KernelPatch version file was not found or is empty."),
-    "errMsgMissingTool": m34,
+    "errMsgMissingTool": m36,
     "errMsgMultipleDevices": MessageLookupByLibrary.simpleMessage("More than one device is connected to this PC."),
     "errMsgNoDevice": MessageLookupByLibrary.simpleMessage("No Android device was detected in ADB or Fastboot mode."),
-    "errMsgOffline": m35,
+    "errMsgOffline": m37,
     "errMsgPartitionNotFound": MessageLookupByLibrary.simpleMessage("Fastboot reported that the target partition does not exist on this device."),
-    "errMsgUnauthorized": m36,
+    "errMsgUnauthorized": m38,
     "errNextAdbPortConflict": MessageLookupByLibrary.simpleMessage("Close conflicting Android tools (phone suites or emulators) and retry."),
     "errNextBootloaderLocked": MessageLookupByLibrary.simpleMessage("Unlock the bootloader first (note: unlocking wipes user data)."),
     "errNextCannotReadBoot": MessageLookupByLibrary.simpleMessage("Ensure read permissions on the image file or copy it to a local folder."),
@@ -357,15 +357,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "errNextUnauthorized": MessageLookupByLibrary.simpleMessage("Unlock the phone screen and accept the \"Allow USB debugging\" RSA prompt."),
     "errNextUnexpected": MessageLookupByLibrary.simpleMessage("Export diagnostics and inspect logs before retrying."),
     "errOutputKernelNotFound": MessageLookupByLibrary.simpleMessage("Output kernel not found"),
-    "errPatchException": m37,
-    "errPatchFailed": m38,
-    "errRebootException": m39,
-    "errRebootFailed": m40,
+    "errPatchException": m39,
+    "errPatchFailed": m40,
+    "errRebootException": m41,
+    "errRebootFailed": m42,
     "errRepackFailed": MessageLookupByLibrary.simpleMessage("Repack failed"),
     "errSelectBootFirst": MessageLookupByLibrary.simpleMessage("Please select boot.img file first"),
-    "errTitleAdbFailed": MessageLookupByLibrary.simpleMessage("ADB Command Failed"),
     "errTitleAdbPortConflict": MessageLookupByLibrary.simpleMessage("ADB Server Port Conflict"),
     "errTitleAdbTimeout": MessageLookupByLibrary.simpleMessage("ADB Command Timed Out"),
+    "errTitleAdbFailed": MessageLookupByLibrary.simpleMessage("ADB Command Failed"),
     "errTitleBootNotFound": MessageLookupByLibrary.simpleMessage("Boot Image Not Found"),
     "errTitleBootloaderLocked": MessageLookupByLibrary.simpleMessage("Bootloader Locked"),
     "errTitleCannotReadBoot": MessageLookupByLibrary.simpleMessage("Cannot Read Boot Image"),
@@ -377,7 +377,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "errTitleFastbootdBlocked": MessageLookupByLibrary.simpleMessage("Userspace Fastbootd Active"),
     "errTitleInvalidKpm": MessageLookupByLibrary.simpleMessage("Invalid KPM Module"),
     "errTitleMissingKpimg": MessageLookupByLibrary.simpleMessage("Missing KernelPatch Image (kpimg)"),
-    "errTitleMissingTool": m41,
+    "errTitleMissingTool": m43,
     "errTitleMultipleDevices": MessageLookupByLibrary.simpleMessage("Multiple Devices Connected"),
     "errTitleNoBootSelected": MessageLookupByLibrary.simpleMessage("No Boot Image Selected"),
     "errTitleNoDevice": MessageLookupByLibrary.simpleMessage("No Device Connected"),
@@ -387,16 +387,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "errTitlePreflightFailed": MessageLookupByLibrary.simpleMessage("Preflight Check Failed"),
     "errTitleUnauthorized": MessageLookupByLibrary.simpleMessage("Device Unauthorized"),
     "errTitleUnexpected": MessageLookupByLibrary.simpleMessage("Unexpected Operation Error"),
-    "errUnpackFailed": m42,
+    "errUnpackFailed": m44,
     "errorDetailsCopied": MessageLookupByLibrary.simpleMessage("Error details copied to clipboard"),
-    "errorStage": m43,
-    "errorWhy": m44,
+    "errorStage": m45,
+    "errorWhy": m46,
     "exportDiagnostics": MessageLookupByLibrary.simpleMessage("Export Diagnostics"),
     "exportLogs": MessageLookupByLibrary.simpleMessage("Export Logs"),
     "exportLogsTooltip": MessageLookupByLibrary.simpleMessage("Export Logs"),
     "fastbootConnected": MessageLookupByLibrary.simpleMessage("Fastboot Connected"),
     "fastbootdDetectedDesc": MessageLookupByLibrary.simpleMessage("Boot image flashing requires Bootloader Fastboot mode rather than userspace fastbootd. Reboot to Bootloader first."),
-    "fastbootdDetectedTitle": m45,
+    "fastbootdDetectedTitle": m47,
     "fileMissingBadge": MessageLookupByLibrary.simpleMessage("Missing"),
     "fileSavedSuccessfully": MessageLookupByLibrary.simpleMessage("File saved successfully"),
     "filterAll": MessageLookupByLibrary.simpleMessage("All"),
@@ -419,65 +419,57 @@ class MessageLookup extends MessageLookupByLibrary {
     "home": MessageLookupByLibrary.simpleMessage("Home"),
     "install": MessageLookupByLibrary.simpleMessage("Install"),
     "installDriver": MessageLookupByLibrary.simpleMessage("Install Driver"),
-    "installDriverFailed": m46,
+    "installDriverFailed": m48,
     "installDriverSuccess": MessageLookupByLibrary.simpleMessage("Driver installer launched"),
-    "installDriverSuccessReconnect": m47,
-    "installFailed": m48,
-    "installSuccess": m49,
+    "installDriverSuccessReconnect": m49,
+    "installFailed": m50,
+    "installSuccess": m51,
     "installed": MessageLookupByLibrary.simpleMessage("Installed"),
     "installing": MessageLookupByLibrary.simpleMessage("Installing..."),
     "invalidVersionFile": MessageLookupByLibrary.simpleMessage("Invalid version file"),
     "kernelPatchVersion": MessageLookupByLibrary.simpleMessage("KernelPatch Version"),
     "kpmModules": MessageLookupByLibrary.simpleMessage("KPM Modules (Optional)"),
     "language": MessageLookupByLibrary.simpleMessage("Language"),
-    "loadingVersions": MessageLookupByLibrary.simpleMessage("Loading versions..."),
     "logAutoRebootFailed": MessageLookupByLibrary.simpleMessage("Auto reboot to fastboot failed"),
     "logAutoRebootFailed2": MessageLookupByLibrary.simpleMessage("Auto reboot failed"),
     "logBackingUpBoot": MessageLookupByLibrary.simpleMessage("Backing up boot partition..."),
     "logBackingUpPartition": MessageLookupByLibrary.simpleMessage("Backing up partition..."),
-    "logBackupComplete": m50,
+    "logBackupComplete": m52,
     "logBackupFailed": MessageLookupByLibrary.simpleMessage("Boot backup failed"),
     "logBackupFailedTryAlt": MessageLookupByLibrary.simpleMessage("Backup failed, trying alternative method..."),
     "logBackupKernel": MessageLookupByLibrary.simpleMessage("Backing up kernel..."),
-    "logBackupSuccess": m51,
+    "logBackupSuccess": m53,
     "logCancelling": MessageLookupByLibrary.simpleMessage("Cancelling operation..."),
-    "logCheckAdb": MessageLookupByLibrary.simpleMessage("Checking ADB..."),
-    "logCheckFastboot": MessageLookupByLibrary.simpleMessage("Checking Fastboot..."),
-    "logCheckingClient": MessageLookupByLibrary.simpleMessage("Checking installed manager apps..."),
     "logCheckingFile": MessageLookupByLibrary.simpleMessage("Checking file..."),
     "logCleanWorkDir": MessageLookupByLibrary.simpleMessage("Cleaning temporary files..."),
-    "logCleanWorkDirFailed": m52,
+    "logCleanWorkDirFailed": m54,
     "logConsole": MessageLookupByLibrary.simpleMessage("Log Console"),
-    "logCopied": m53,
+    "logCopied": m55,
     "logCopyBoot": MessageLookupByLibrary.simpleMessage("Copying boot image..."),
     "logDeviceInFastboot": MessageLookupByLibrary.simpleMessage("Device is in fastboot mode"),
     "logDeviceNotFastboot": MessageLookupByLibrary.simpleMessage("Device not in fastboot mode"),
     "logDeviceRebooting": MessageLookupByLibrary.simpleMessage("Device is rebooting..."),
-    "logDriverCheckPassed": MessageLookupByLibrary.simpleMessage("Driver check passed"),
     "logEntries": MessageLookupByLibrary.simpleMessage("entries"),
-    "logExecuteCmd": m54,
-    "logFastbootDetected": m55,
-    "logFileSaved": m56,
+    "logExecuteCmd": m56,
+    "logFastbootDetected": m57,
+    "logFileSaved": m58,
     "logFlashBootSuccess": MessageLookupByLibrary.simpleMessage("Flash completed successfully"),
     "logFlashFailed": MessageLookupByLibrary.simpleMessage("Flash failed"),
     "logFlashSuccess": MessageLookupByLibrary.simpleMessage("Flash successful"),
     "logFlashingBoot": MessageLookupByLibrary.simpleMessage("Flashing boot image..."),
-    "logFlashingBootPath": m57,
-    "logInputFile": m58,
+    "logFlashingBootPath": m59,
+    "logInputFile": m60,
     "logInstallApkSuccess": MessageLookupByLibrary.simpleMessage("APK installed successfully"),
-    "logInstallingApk": m59,
-    "logKpimgPath": m60,
-    "logKpmModule": m61,
-    "logKptoolsPath": m62,
-    "logListPatchInfoFailed": m63,
+    "logInstallingApk": m61,
+    "logKpimgPath": m62,
+    "logKpmModule": m63,
+    "logKptoolsPath": m64,
     "logNoAdbDevice": MessageLookupByLibrary.simpleMessage("No ADB device detected"),
     "logOneClickComplete": MessageLookupByLibrary.simpleMessage("One-click flash completed!"),
-    "logOperationError": m64,
     "logOutput": MessageLookupByLibrary.simpleMessage("Log Output"),
     "logOutputFile": m65,
     "logPatchComplete": m66,
     "logPatchException": m67,
-    "logPatchFailed": m68,
     "logPatchSuccess": MessageLookupByLibrary.simpleMessage("Kernel patched successfully"),
     "logPatchingBoot": MessageLookupByLibrary.simpleMessage("Patching boot image..."),
     "logPatchingKernel": MessageLookupByLibrary.simpleMessage("Patching kernel..."),
@@ -485,24 +477,22 @@ class MessageLookup extends MessageLookupByLibrary {
     "logRebootSuccess": MessageLookupByLibrary.simpleMessage("Device rebooted successfully"),
     "logRebootingDevice": MessageLookupByLibrary.simpleMessage("Rebooting device..."),
     "logRebootingToFastboot": MessageLookupByLibrary.simpleMessage("Rebooting to fastboot mode..."),
-    "logRepackException": m69,
-    "logRepackSuccess": m70,
+    "logRepackSuccess": m68,
     "logRepacking": MessageLookupByLibrary.simpleMessage("Repacking boot image..."),
     "logSavingFile": MessageLookupByLibrary.simpleMessage("Saving patched file..."),
     "logStartPatching": MessageLookupByLibrary.simpleMessage("Starting patch operation..."),
-    "logUnpackException": m71,
-    "logUnpackSuccess": m72,
+    "logUnpackSuccess": m69,
     "logUnpacking": MessageLookupByLibrary.simpleMessage("Unpacking boot image..."),
-    "logWaitFastboot": m73,
+    "logWaitFastboot": m70,
     "logWaitFastbootTimeout": MessageLookupByLibrary.simpleMessage("Wait for fastboot timeout"),
-    "logWorkDir": m74,
+    "logWorkDir": m71,
     "logsCopied": MessageLookupByLibrary.simpleMessage("Logs copied to clipboard"),
-    "logsSaved": m75,
+    "logsSaved": m72,
     "manuallyEnterFastboot": MessageLookupByLibrary.simpleMessage("Enter Bootloader Fastboot mode manually"),
     "manuallyEnterFastbootDesc": MessageLookupByLibrary.simpleMessage("1. Power off your Android device completely.\n2. Hold the bootloader key combo (usually Volume Down + Power) until Fastboot/Bootloader appears.\n3. Connect via USB (Samsung Download/Odin mode is incompatible with Fastboot)."),
     "matsuzakaYuki": MessageLookupByLibrary.simpleMessage("Matsuzaka Yuki"),
     "mediatekDriver": MessageLookupByLibrary.simpleMessage("MediaTek USB Driver"),
-    "mediatekDriverDesc": MessageLookupByLibrary.simpleMessage("USB driver for MediaTek chipset devices"),
+    "mediatekDriverDesc": MessageLookupByLibrary.simpleMessage("MediaTek USB / VCOM driver package (Unsigned — blocked automatically)"),
     "multipleDevicesDesc": MessageLookupByLibrary.simpleMessage("Select one target device or disconnect extra devices/emulators before flashing."),
     "multipleDevicesTitle": MessageLookupByLibrary.simpleMessage("Multiple Devices Detected"),
     "navDashboard": MessageLookupByLibrary.simpleMessage("Dashboard"),
@@ -512,39 +502,35 @@ class MessageLookup extends MessageLookupByLibrary {
     "navQuickShort": MessageLookupByLibrary.simpleMessage("Quick"),
     "navSettings": MessageLookupByLibrary.simpleMessage("Settings"),
     "navStepShort": MessageLookupByLibrary.simpleMessage("Steps"),
-    "newVersionAvailable": m76,
+    "newVersionAvailable": m73,
     "nextStep": MessageLookupByLibrary.simpleMessage("Next"),
     "noDeviceDetected": MessageLookupByLibrary.simpleMessage("No device detected"),
     "noDeviceDetectedDesc": MessageLookupByLibrary.simpleMessage("Please ensure device is connected and USB debugging is enabled"),
     "noFastbootDevice": MessageLookupByLibrary.simpleMessage("No Fastboot device detected"),
-    "noKpmModules": MessageLookupByLibrary.simpleMessage("No modules selected"),
     "noLogs": MessageLookupByLibrary.simpleMessage("No logs"),
     "noSavedLogsToDelete": MessageLookupByLibrary.simpleMessage("No saved log files to delete"),
-    "noVersionSelected": MessageLookupByLibrary.simpleMessage("No version selected"),
     "noVersionsAvailable": MessageLookupByLibrary.simpleMessage("No versions available"),
     "noneDetected": MessageLookupByLibrary.simpleMessage("None detected"),
     "oneClickFlash": MessageLookupByLibrary.simpleMessage("One-Click Flash"),
-    "oneplusAdbDriver": MessageLookupByLibrary.simpleMessage("OnePlus Official ADB Driver"),
-    "oneplusAdbDriverDesc": MessageLookupByLibrary.simpleMessage("Official OnePlus ADB driver for Windows 7 systems"),
+    "oneplusAdbDriver": MessageLookupByLibrary.simpleMessage("OnePlus Legacy ADB Driver"),
+    "oneplusAdbDriverDesc": MessageLookupByLibrary.simpleMessage("Legacy OnePlus ADB/Fastboot package (Unsigned — blocked automatically)"),
     "openFileLocation": MessageLookupByLibrary.simpleMessage("Open File Location"),
     "operationFailed": MessageLookupByLibrary.simpleMessage("Operation Failed"),
     "operationInProgressNavBlocked": MessageLookupByLibrary.simpleMessage("An operation is currently running. Wait for completion or cancel before leaving this view."),
     "operationProgress": MessageLookupByLibrary.simpleMessage("Operation Progress"),
     "oppoAdbDriver": MessageLookupByLibrary.simpleMessage("OPPO Official ADB Driver"),
-    "oppoAdbDriverDesc": MessageLookupByLibrary.simpleMessage("Official OPPO USB driver for Windows 10 and above"),
+    "oppoAdbDriverDesc": MessageLookupByLibrary.simpleMessage("Official OPPO USB driver (Signed through Nov 2026)"),
     "patchOnlyComplete": MessageLookupByLibrary.simpleMessage("Patch complete!"),
     "patchTarget": MessageLookupByLibrary.simpleMessage("Patch Target"),
     "patchTargetDesc": MessageLookupByLibrary.simpleMessage("Select patch target to use corresponding KernelPatch version"),
     "patchedFile": MessageLookupByLibrary.simpleMessage("Patched File"),
     "patching": MessageLookupByLibrary.simpleMessage("Patching..."),
     "pleaseSelectFile": MessageLookupByLibrary.simpleMessage("Please select boot.img file first"),
-    "preflightActionRequired": MessageLookupByLibrary.simpleMessage("Preflight Action Required"),
-    "preflightReady": MessageLookupByLibrary.simpleMessage("Preflight Ready"),
     "previousStep": MessageLookupByLibrary.simpleMessage("Previous"),
-    "qualcommDriver32": MessageLookupByLibrary.simpleMessage("Qualcomm Fastboot Driver (32-bit)"),
-    "qualcommDriver32Desc": MessageLookupByLibrary.simpleMessage("Qualcomm device driver for 32-bit Windows systems"),
-    "qualcommDriver64": MessageLookupByLibrary.simpleMessage("Qualcomm Fastboot Driver (64-bit)"),
-    "qualcommDriver64Desc": MessageLookupByLibrary.simpleMessage("Qualcomm device driver for 64-bit Windows systems"),
+    "qualcommDriver32": MessageLookupByLibrary.simpleMessage("Bootloader Fastboot Driver (32-bit)"),
+    "qualcommDriver32Desc": MessageLookupByLibrary.simpleMessage("Legacy third-party 32-bit Fastboot USB driver wrapper (Kingsoft SHA-1)"),
+    "qualcommDriver64": MessageLookupByLibrary.simpleMessage("Bootloader Fastboot Driver (64-bit)"),
+    "qualcommDriver64Desc": MessageLookupByLibrary.simpleMessage("Legacy third-party 64-bit Fastboot USB driver wrapper (Kingsoft SHA-1)"),
     "quickPatch": MessageLookupByLibrary.simpleMessage("One-Click Flash"),
     "quickPatchComplete": MessageLookupByLibrary.simpleMessage("One-click flash completed!"),
     "quickPatchSubtitle": MessageLookupByLibrary.simpleMessage("Automatically complete patch, reboot, and flash process"),
@@ -569,19 +555,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "samsungDriverDesc": MessageLookupByLibrary.simpleMessage("Official Samsung USB Driver for Galaxy phones/tablets. Downloads directly from Samsung Developer Portal so you can verify the official Samsung digital signature before running with Administrator privileges."),
     "samsungDriverModes": MessageLookupByLibrary.simpleMessage("ADB / MTP / Samsung Download Mode"),
     "samsungDriverName": MessageLookupByLibrary.simpleMessage("Samsung Official Android USB Driver"),
-    "saveAs": MessageLookupByLibrary.simpleMessage("Save As"),
     "savePatchedFile": MessageLookupByLibrary.simpleMessage("Save Patched File"),
-    "saveToFile": MessageLookupByLibrary.simpleMessage("Save to File"),
     "scanning": MessageLookupByLibrary.simpleMessage("Scanning devices..."),
     "selectBootImage": MessageLookupByLibrary.simpleMessage("Select boot.img File"),
     "selectCustomVersion": MessageLookupByLibrary.simpleMessage("Select custom kpimg file"),
     "selectKpmModules": MessageLookupByLibrary.simpleMessage("Select KPM modules..."),
     "selectMode": MessageLookupByLibrary.simpleMessage("Select Operation Mode"),
-    "selectSaveLocation": MessageLookupByLibrary.simpleMessage("Select save location"),
     "selectVersion": MessageLookupByLibrary.simpleMessage("Select Version"),
     "selectVersionDesc": MessageLookupByLibrary.simpleMessage("Select the KernelPatch version to use"),
-    "selectedModules": m77,
-    "serial": m78,
+    "serial": m74,
     "sessionLogsCleared": MessageLookupByLibrary.simpleMessage("Session logs cleared"),
     "settingsAdbVersionLabel": MessageLookupByLibrary.simpleMessage("ADB version"),
     "settingsAppearanceSection": MessageLookupByLibrary.simpleMessage("Appearance & Language"),
@@ -598,7 +580,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "settingsConfirmFlashDesc": MessageLookupByLibrary.simpleMessage("Show target device, image, and safety summary before writing boot partition"),
     "settingsConfirmFlashTitle": MessageLookupByLibrary.simpleMessage("Confirm before flashing"),
     "settingsFastbootVersionLabel": MessageLookupByLibrary.simpleMessage("Fastboot version"),
-    "settingsFooterSummary": m79,
+    "settingsFooterSummary": m75,
     "settingsKptoolsVersionLabel": MessageLookupByLibrary.simpleMessage("KernelPatch Patcher (kptools)"),
     "settingsMonitoringSection": MessageLookupByLibrary.simpleMessage("Device Monitoring & Safety"),
     "settingsOpenFoldersDesc": MessageLookupByLibrary.simpleMessage("View exported logs, crash-safe session logs, and stock boot backups"),
@@ -652,13 +634,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "toggleNavigation": MessageLookupByLibrary.simpleMessage("Toggle Navigation"),
     "toolsAvailableTitle": MessageLookupByLibrary.simpleMessage("ADB & Fastboot Tools Available"),
     "toolsMissingTitle": MessageLookupByLibrary.simpleMessage("ADB / Fastboot Tools Not Detected"),
-    "unableOpenSamsungPage": m80,
-    "unableToOpenLink": m81,
+    "unableOpenSamsungPage": m76,
+    "unableToOpenLink": m77,
     "unknown": MessageLookupByLibrary.simpleMessage("Unknown"),
     "unsupportedModeDesc": MessageLookupByLibrary.simpleMessage("Boot patching/flashing requires Android ADB (system booted) or Bootloader Fastboot mode. Samsung Download/Odin mode is incompatible with Fastboot."),
-    "unsupportedModeTitle": m82,
+    "unsupportedModeTitle": m78,
     "usbUnauthorizedDesc": MessageLookupByLibrary.simpleMessage("Unlock your phone screen and tap \"Allow USB debugging\" (check \"Always allow from this computer\")."),
-    "usbUnauthorizedTitle": m83,
+    "usbUnauthorizedTitle": m79,
     "verifyAndInstall": MessageLookupByLibrary.simpleMessage("Verify & Install"),
     "versionChannelLegacy": MessageLookupByLibrary.simpleMessage("Legacy"),
     "versionChannelPrerelease": MessageLookupByLibrary.simpleMessage("Pre-release"),
@@ -671,11 +653,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "versionRecommended": MessageLookupByLibrary.simpleMessage("Recommended"),
     "versionReleaseDateLabel": MessageLookupByLibrary.simpleMessage("Released"),
     "versionSupportUnpack": MessageLookupByLibrary.simpleMessage("Built-in Unpack"),
-    "versionUnpackUnsupportedWarn": m84,
+    "versionUnpackUnsupportedWarn": m80,
     "versionVerifiedBadge": MessageLookupByLibrary.simpleMessage("SHA-256 Verified"),
     "viewLogs": MessageLookupByLibrary.simpleMessage("View Logs"),
-    "warnKernelOutOfRange": m85,
-    "warnLowBattery": m86,
+    "warnKernelOutOfRange": m81,
+    "warnLowBattery": m82,
     "warnNonStandardBootMagic": MessageLookupByLibrary.simpleMessage("File header does not start with standard ANDROID! magic (some vendor/LZ4/vendor_boot images differ — verify before flashing)."),
   };
 }
