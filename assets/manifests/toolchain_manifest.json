@@ -113,8 +113,8 @@
         "version": "0.13.9-upstream",
         "repoUrl": "https://github.com/bmax121/KernelPatch",
         "archiveUrl": "https://github.com/bmax121/KernelPatch/releases/download/0.13.9/kptools-msys2-win.7z",
-        "archiveSha256": "ad67c312b18943c44e987d7335f0929fedfb5005bfd5fe704c57315e4fd34d3d",
-        "kptoolsExeSha256": "8c0eb3882d4ad0f60792efd75f8fbe68a5ed6a99c1375468f0f2e07f1835a8b2",
+        "archiveSha256": "7e8199ac60f401eeaf6088332f57af3525fce70430a0318d5ff523cf1d386faa",
+        "kptoolsExeSha256": "d86dca4b81862c7b8fddfb516c0b25c3587f3eb20abf9e6e31d006ed9e247d33",
         "installDir": "kp_versions/apatch/windows"
       },
       "releases": [
