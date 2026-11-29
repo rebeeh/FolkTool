@@ -15,12 +15,7 @@ enum FlashingPhase {
   uncertain,
 }
 
-enum StepStatus {
-  pending,
-  inProgress,
-  completed,
-  failed,
-}
+enum StepStatus { pending, inProgress, completed, failed }
 
 enum StepType {
   selectFile,
@@ -51,18 +46,12 @@ class OperationStep {
       OperationStep(type: StepType.backupBoot, name: 'Backup original boot'),
       OperationStep(type: StepType.patchImage, name: 'Patch image'),
       OperationStep(type: StepType.saveFile, name: 'Save patched file'),
-      OperationStep(type: StepType.rebootToFastboot, name: 'Reboot to Fastboot'),
+      OperationStep(
+        type: StepType.rebootToFastboot,
+        name: 'Reboot to Fastboot',
+      ),
       OperationStep(type: StepType.flashImage, name: 'Flash to device'),
       OperationStep(type: StepType.rebootDevice, name: 'Reboot complete'),
-    ];
-  }
-
-  static List<OperationStep> getStepPatchSteps() {
-    return [
-      OperationStep(type: StepType.patchImage, name: 'Patch boot.img'),
-      OperationStep(type: StepType.saveFile, name: 'Save patched file'),
-      OperationStep(type: StepType.rebootToFastboot, name: 'Device enter Fastboot'),
-      OperationStep(type: StepType.flashImage, name: 'Flash boot.img'),
     ];
   }
 }

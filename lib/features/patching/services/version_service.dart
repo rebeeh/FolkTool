@@ -109,36 +109,38 @@ class VersionService {
     final kptoolsMeta = section?['kptools'] as Map<String, dynamic>?;
     final kptoolsVersion = kptoolsMeta?['version'] as String?;
     final kptoolsPath = AppConfig.kptoolsPathForSource(source.directoryName);
-    final defaultKpimgPath =
-        AppConfig.kpimgFilePathForSource(source.directoryName);
+    final defaultKpimgPath = AppConfig.kpimgFilePathForSource(
+      source.directoryName,
+    );
     final hasDefaultKpimg = await File(defaultKpimgPath).exists();
 
     final rawReleases = section?['releases'] as List<dynamic>?;
     if (rawReleases != null && rawReleases.isNotEmpty) {
-      for (final item in rawReleases) {
-        if (item is! Map<String, dynamic>) continue;
-        final relPath = item['kpimgRelPath'] as String? ?? '';
-        final specificKpimgPath = relPath.isNotEmpty
-            ? AppConfig.kpimgFilePathForRelPath(relPath)
-            : defaultKpimgPath;
-        final specificExists = await File(specificKpimgPath).exists();
+      final resolved = await Future.wait(
+        rawReleases.whereType<Map<String, dynamic>>().map((item) async {
+          final relPath = item['kpimgRelPath'] as String? ?? '';
+          final specificKpimgPath = relPath.isNotEmpty
+              ? AppConfig.kpimgFilePathForRelPath(relPath)
+              : defaultKpimgPath;
+          final specificExists = await File(specificKpimgPath).exists();
 
-        // Only expose entries whose kpimg binary exists on disk (either
-        // release-specific path or legacy/recommended default slot).
-        final isRecommended = item['recommended'] as bool? ?? false;
-        final resolvedKpimgPath = specificExists
-            ? specificKpimgPath
-            : (isRecommended && hasDefaultKpimg ? defaultKpimgPath : '');
-        if (resolvedKpimgPath.isEmpty) continue;
+          // Only expose entries whose kpimg binary exists on disk (either
+          // release-specific path or legacy/recommended default slot).
+          final isRecommended = item['recommended'] as bool? ?? false;
+          final resolvedKpimgPath = specificExists
+              ? specificKpimgPath
+              : (isRecommended && hasDefaultKpimg ? defaultKpimgPath : '');
+          if (resolvedKpimgPath.isEmpty) return null;
 
-        final headerVer =
-            await KpVersion.readKpimgHeaderVersion(resolvedKpimgPath);
-        final kpVer = item['kernelPatchVersion'] as String? ??
-            headerVer ??
-            AppConfig.defaultKpVersion;
+          final headerVer = await KpVersion.readKpimgHeaderVersion(
+            resolvedKpimgPath,
+          );
+          final kpVer =
+              item['kernelPatchVersion'] as String? ??
+              headerVer ??
+              AppConfig.defaultKpVersion;
 
-        versions.add(
-          KpVersion(
+          return KpVersion(
             id: item['id'] as String?,
             version: kpVer,
             managerVersion: item['managerVersion'] as String? ?? kpVer,
@@ -158,16 +160,19 @@ class VersionService {
             apkSha256: item['apkSha256'] as String?,
             kptoolsPath: kptoolsPath,
             kptoolsVersion: kptoolsVersion,
-            verifiedOnDisk: true,
-          ),
-        );
-      }
+            verifiedOnDisk: headerVer != null,
+          );
+        }),
+      );
+      versions.addAll(resolved.whereType<KpVersion>());
     }
 
     // Also probe standalone legacy `kp_versions/<source>/kpimg` when no manifest
     // entries resolved on disk (e.g., offline checkout before toolchain fetch).
     if (versions.isEmpty && hasDefaultKpimg) {
-      final headerVer = await KpVersion.readKpimgHeaderVersion(defaultKpimgPath);
+      final headerVer = await KpVersion.readKpimgHeaderVersion(
+        defaultKpimgPath,
+      );
       final resolvedVer = headerVer ?? AppConfig.defaultKpVersion;
       versions.add(
         KpVersion(
@@ -206,12 +211,12 @@ class VersionService {
 
     return TargetToolchainSummary(
       target: source,
-      packageName:
-          (section?['packageName'] as String?) ?? source.packageName,
+      packageName: (section?['packageName'] as String?) ?? source.packageName,
       repoUrl: (section?['repoUrl'] as String?) ?? source.repoUrl,
       latestManagerVersion:
           (topRelease?['managerVersion'] as String?) ?? source.displayName,
-      latestKpVersion: (topRelease?['kernelPatchVersion'] as String?) ??
+      latestKpVersion:
+          (topRelease?['kernelPatchVersion'] as String?) ??
           AppConfig.defaultKpVersion,
       kptoolsVersion:
           (kptoolsMeta?['version'] as String?) ?? AppConfig.defaultKpVersion,
@@ -249,7 +254,4 @@ class VersionService {
       verifiedOnDisk: true,
     );
   }
-
-  bool isVersionSupportsUnpack(String version) =>
-      KpVersion.compareVersions(version, AppConfig.minVersionWithUnpack) >= 0;
 }

@@ -1,12 +1,7 @@
 import 'dart:math';
 import '../errors/app_error.dart';
 
-enum LogLevel {
-  info,
-  success,
-  warning,
-  error,
-}
+enum LogLevel { info, success, warning, error }
 
 final Random _secureRandom = Random.secure();
 
@@ -61,8 +56,8 @@ class LogEntry {
     final timeStr = timestamp.toString().substring(0, 19);
     final ctx = <String>[
       if (operationId != null) 'op:$operationId',
-      if (stage != null) stage!,
-      if (deviceSerial != null) deviceSerial!,
+      ?stage,
+      ?deviceSerial,
     ];
     final ctxPart = ctx.isEmpty ? '' : ' (${ctx.join(' | ')})';
     return '[$timeStr] [$levelText]$ctxPart $message';

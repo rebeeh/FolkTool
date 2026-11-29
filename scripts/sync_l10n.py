@@ -142,7 +142,7 @@ def generate_messages_file(locale_name: str, entries: dict[str, str], en_entries
             helper_name = f'm{helper_idx}'
             helper_idx += 1
             helper_map[k] = helper_name
-            arg_sig = ', '.join(args)
+            arg_sig = ', '.join(f'Object {a}' for a in args)
             lines.append(f'  static String {helper_name}({arg_sig}) => {dart_dq_with_vars(val, args)};')
             lines.append('')
 
@@ -236,12 +236,6 @@ def generate_l10n_dart(en_entries: dict[str, str]) -> str:
             )
 
     lines.extend([
-        '',
-        '  static final Map<String, String> _enMap = {',
-        '  };',
-    ])
-    # Remove unused _enMap; keep AppLocalizationDelegate clean
-    lines = lines[:-2] + [
         '}',
         '',
         'class AppLocalizationDelegate extends LocalizationsDelegate<S> {',
@@ -268,7 +262,7 @@ def generate_l10n_dart(en_entries: dict[str, str]) -> str:
         '  }',
         '}',
         '',
-    ]
+    ])
     return '\n'.join(lines)
 
 
@@ -329,7 +323,19 @@ def main() -> int:
         if leaks:
             print('ERROR: Hardcoded UI strings detected:\n  ' + '\n  '.join(leaks), file=sys.stderr)
             return 1
-        print('OK: Zero leaked hardcoded UI strings across lib/.')
+        dart_sources = []
+        for dp, _, fns in sorted(os.walk(lib_root)):
+            if '/generated' in dp or '\\generated' in dp:
+                continue
+            for fn in sorted(fns):
+                if fn.endswith('.dart'):
+                    dart_sources.append(open(os.path.join(dp, fn), encoding='utf-8').read())
+        all_dart = '\n'.join(dart_sources)
+        unused = [k for k in en_entries if k not in all_dart]
+        if unused:
+            print('ERROR: Unused ARB localization keys detected:\n  ' + '\n  '.join(unused), file=sys.stderr)
+            return 1
+        print('OK: Zero leaked hardcoded UI strings or unused ARB keys across lib/.')
         return 0
 
     os.makedirs(GENERATED_INTL_DIR, exist_ok=True)

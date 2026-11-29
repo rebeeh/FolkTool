@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/config/app_semantic_colors.dart';
 import '../../../core/errors/app_error.dart';
-import '../../../core/logging/log_entry.dart';
 import '../../../core/widgets/error_banner.dart';
 import '../../../core/widgets/log_console.dart';
 import '../../../core/widgets/responsive_layout.dart';
@@ -13,6 +12,7 @@ import '../../settings/providers/settings_provider.dart';
 import '../models/operation_step.dart';
 import '../providers/patch_provider.dart';
 import '../providers/version_provider.dart';
+import '../widgets/patch_export_actions.dart';
 import '../widgets/patch_inputs.dart';
 import '../widgets/patch_target_selector.dart';
 import '../widgets/step_progress.dart';
@@ -57,9 +57,9 @@ class _QuickPatchScreenState extends State<QuickPatchScreen> {
     final settingsProvider = context.read<SettingsProvider>();
 
     if (patchProvider.selectedFilePath == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.pleaseSelectFile)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.pleaseSelectFile)));
       return;
     }
 
@@ -128,33 +128,6 @@ class _QuickPatchScreenState extends State<QuickPatchScreen> {
     }
   }
 
-  Future<void> _exportLogs(BuildContext context) async {
-    final l10n = S.of(context);
-    final patchProvider = context.read<PatchProvider>();
-    final path = await patchProvider.exportLogs();
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.logsSaved(path))),
-      );
-    }
-  }
-
-  Future<void> _exportDiagnostics(BuildContext context) async {
-    final l10n = S.of(context);
-    final patchProvider = context.read<PatchProvider>();
-    final device = context.read<DeviceProvider>().currentDevice;
-    final redact = context.read<SettingsProvider>().redactDiagnostics;
-    final path = await patchProvider.exportDiagnostics(
-      deviceInfo: device,
-      redact: redact,
-    );
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.diagnosticsSaved(path))),
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = S.of(context);
@@ -179,7 +152,7 @@ class _QuickPatchScreenState extends State<QuickPatchScreen> {
                 if (!hasLogs) return const SizedBox.shrink();
                 return IconButton(
                   icon: const Icon(Icons.save_alt),
-                  onPressed: () => _exportLogs(context),
+                  onPressed: () => exportPatchLogs(context),
                   tooltip: l10n.exportLogsTooltip,
                 );
               },
@@ -214,12 +187,13 @@ class _QuickPatchScreenState extends State<QuickPatchScreen> {
                       ),
                       const SizedBox(height: 20),
                       Selector<
-                          PatchProvider,
-                          ({
-                            FlashingPhase phase,
-                            List<OperationStep> steps,
-                            int currentIndex,
-                          })>(
+                        PatchProvider,
+                        ({
+                          FlashingPhase phase,
+                          List<OperationStep> steps,
+                          int currentIndex,
+                        })
+                      >(
                         selector: (_, p) => (
                           phase: p.phase,
                           steps: p.steps,
@@ -239,8 +213,9 @@ class _QuickPatchScreenState extends State<QuickPatchScreen> {
                                   padding: const EdgeInsets.only(bottom: 8),
                                   child: Text(
                                     l10n.errorStage(progress.phase.name),
-                                    style:
-                                        Theme.of(context).textTheme.labelMedium,
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.labelMedium,
                                   ),
                                 ),
                               StepProgress(
@@ -254,19 +229,16 @@ class _QuickPatchScreenState extends State<QuickPatchScreen> {
                       ),
                       const Divider(),
                       const SizedBox(height: 16),
-                      Selector<PatchProvider,
-                          ({List<LogEntry> logs, bool isRunning})>(
+                      Selector<PatchProvider, ({int revision, bool isRunning})>(
                         key: _logConsoleKey,
-                        selector: (_, p) => (
-                          logs: List<LogEntry>.unmodifiable(p.logs),
-                          isRunning: p.isRunning,
-                        ),
+                        selector: (_, p) =>
+                            (revision: p.logRevision, isRunning: p.isRunning),
                         builder: (context, logState, _) {
                           final patchProvider = context.read<PatchProvider>();
                           return LogConsole(
-                            logs: logState.logs,
+                            logs: patchProvider.logs,
                             maxHeight: 250,
-                            onExport: () => _exportDiagnostics(context),
+                            onExport: () => exportPatchDiagnostics(context),
                             onClear: logState.isRunning
                                 ? null
                                 : patchProvider.clearLogs,
@@ -309,15 +281,16 @@ class _QuickPatchActionBar extends StatelessWidget {
     final semantic = context.semantic;
 
     return Selector<
-        PatchProvider,
-        ({
-          PatchOperationState opState,
-          String? selectedFile,
-          String? backupFile,
-          AppError? lastError,
-          String? errorMessage,
-          bool canRetry,
-        })>(
+      PatchProvider,
+      ({
+        PatchOperationState opState,
+        String? selectedFile,
+        String? backupFile,
+        AppError? lastError,
+        String? errorMessage,
+        bool canRetry,
+      })
+    >(
       selector: (_, p) => (
         opState: p.operationState,
         selectedFile: p.selectedFilePath,
@@ -475,8 +448,9 @@ class _QuickPatchActionBar extends StatelessWidget {
                       );
                       return;
                     }
-                    final ok =
-                        await patchProvider.restoreStockBoot(deviceProvider);
+                    final ok = await patchProvider.restoreStockBoot(
+                      deviceProvider,
+                    );
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(

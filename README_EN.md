@@ -36,11 +36,11 @@
 ### Core Features
 
 - **Flexible Flashing Modes:** Choose between [One-Click Flash](#-operation-modes), [Step-by-Step](#-operation-modes), or [Simple Patch](#-operation-modes).
-- **Pre-Flight Safety Checks:** Validates `boot.img` integrity, kernel version compatibility (`3.18 – 6.15`), device battery level, and bundled binaries before flashing ([SafetyService](lib/features/patching/services/safety_service.dart)).
+- **Pre-Flight Safety Checks:** Validates `boot.img` integrity, kernel version compatibility (`3.18 – 6.18`), device battery level, and bundled binaries before flashing ([SafetyService](lib/features/patching/services/safety_service.dart)).
 - **Automatic Stock Backup & Restore:** Backs up the original `boot` partition prior to patching and supports one-click stock restore on failure ([PatchProvider](lib/features/patching/providers/patch_provider.dart)).
 - **Device & Client Detection:** Real-time ADB / Fastboot status monitoring and APatch / FolkPatch client detection ([DeviceService](lib/features/device/services/device_service.dart)).
 - **Diagnostic Log Console:** Monospace selectable log viewer with **Copy All**, **Clear**, and **Export Diagnostic Report** actions ([LogConsole](lib/core/widgets/log_console.dart)).
-- **Built-in Driver Installers:** One-click launch for Qualcomm, MediaTek, OnePlus, and OPPO USB/Fastboot drivers ([DriverService](lib/features/drivers/services/driver_service.dart)).
+- **Built-in Driver Installers:** Authenticode-verified driver launch for OPPO official USB, Samsung official download link, Kingsoft-wrapped Fastboot drivers (Legacy SHA-1), and signature-gated MediaTek / OnePlus packages ([DriverService](lib/features/drivers/services/driver_service.dart)).
 
 ---
 
@@ -50,7 +50,7 @@
 | :--- | :--- |
 | **Operating System** | Windows 10 / Windows 11 (x64) |
 | **Runtime** | [Microsoft Visual C++ 2015–2022 Redistributable (x64)](https://aka.ms/vs/17/release/vc_redist.x64.exe) (auto-detected and installed by setup) |
-| **Android Device** | ARM64 device running Linux kernel `3.18` to `6.15` |
+| **Android Device** | ARM64 device running Linux kernel `3.18` to `6.18` (FolkPatch 0.13.9; upstream APatch up to `6.15`) |
 | **USB Drivers** | Android ADB / Fastboot drivers installed (available via built-in Driver Install page) |
 | **Device Prep** | **Developer Options** & **USB Debugging** enabled, **Bootloader Unlocked (OEM Unlock)** |
 
@@ -78,7 +78,7 @@
 | **One-Click Flash (Quick Patch)** | End-to-end automated flow: safety checks → backup → patch → reboot to Fastboot → flash → reboot | Fully automated |
 | **Step-by-Step** | First-time users or manual control over reboot and flashing timing | Guided / Pausable |
 | **Simple Patch** | Patching a local `boot.img` file without connecting or flashing a device | Local patch only |
-| **Driver Install** | Installing Qualcomm, MediaTek, OnePlus, or OPPO USB/Fastboot drivers | Utility |
+| **Driver Install** | Launching signature-verified Bootloader Fastboot, OPPO, Samsung, and USB drivers | Utility |
 
 ---
 

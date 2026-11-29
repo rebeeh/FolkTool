@@ -23,10 +23,8 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
-  intl_utils: ^2.8.4
 
 flutter:
-  generate: true
   uses-material-design: true
 
   # Only driver installers are extracted via rootBundle; bin/, apk/, assets/kpimg,
@@ -35,11 +33,3 @@ flutter:
   assets:
     - drive/
     - assets/manifests/
-
-flutter_intl:
-  enabled: true
-  arb_dir: lib/l10n
-  output_dir: lib/generated
-  use_deferred_loading: false
-  output_localization_file: l10n.dart
-  main_class: AppLocalizations

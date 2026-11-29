@@ -10,7 +10,7 @@ class VersionProvider extends ChangeNotifier with SafeChangeNotifierMixin {
   final VersionService _versionService;
 
   VersionProvider({VersionService? versionService})
-      : _versionService = versionService ?? VersionService();
+    : _versionService = versionService ?? VersionService();
 
   List<KpVersion> _availableVersions = [];
   KpVersion? _selectedVersion;
@@ -18,6 +18,7 @@ class VersionProvider extends ChangeNotifier with SafeChangeNotifierMixin {
   bool _isLoading = false;
   bool _hasLoaded = false;
   bool _targetLoaded = false;
+  int _loadGeneration = 0;
 
   PatchTarget _currentTarget = PatchTarget.folkpatch;
   final Map<PatchTarget, TargetToolchainSummary> _summaries = {};
@@ -76,6 +77,8 @@ class VersionProvider extends ChangeNotifier with SafeChangeNotifierMixin {
   }
 
   Future<void> loadVersions({bool reloadSavedTarget = true}) async {
+    final generation = ++_loadGeneration;
+    final requestedTarget = _currentTarget;
     _isLoading = true;
     notifyListeners();
 
@@ -83,17 +86,25 @@ class VersionProvider extends ChangeNotifier with SafeChangeNotifierMixin {
       if (reloadSavedTarget) {
         await _loadTarget();
       }
+      if (generation != _loadGeneration) return;
 
       final summaries = await Future.wait([
         _versionService.getTargetSummary(PatchTarget.folkpatch),
         _versionService.getTargetSummary(PatchTarget.apatch),
       ]);
+      if (generation != _loadGeneration ||
+          _currentTarget != requestedTarget && !reloadSavedTarget) {
+        return;
+      }
       for (final s in summaries) {
         _summaries[s.target] = s;
       }
 
-      _availableVersions =
-          await _versionService.getAvailableVersions(source: _currentTarget);
+      final versions = await _versionService.getAvailableVersions(
+        source: _currentTarget,
+      );
+      if (generation != _loadGeneration) return;
+      _availableVersions = versions;
 
       if (_availableVersions.isNotEmpty) {
         _selectedVersion = _availableVersions.firstWhere(
@@ -106,9 +117,11 @@ class VersionProvider extends ChangeNotifier with SafeChangeNotifierMixin {
 
       await _loadSavedVersion();
     } finally {
-      _hasLoaded = true;
-      _isLoading = false;
-      notifyListeners();
+      if (generation == _loadGeneration) {
+        _hasLoaded = true;
+        _isLoading = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -131,11 +144,11 @@ class VersionProvider extends ChangeNotifier with SafeChangeNotifierMixin {
     }
 
     final savedIdOrVer =
-        prefs.getString(targetKey) ?? prefs.getString(AppConfig.selectedVersionKey);
+        prefs.getString(targetKey) ??
+        prefs.getString(AppConfig.selectedVersionKey);
     if (savedIdOrVer != null && savedIdOrVer.isNotEmpty) {
-      final matched = _availableVersions
-              .where((v) => v.id == savedIdOrVer)
-              .firstOrNull ??
+      final matched =
+          _availableVersions.where((v) => v.id == savedIdOrVer).firstOrNull ??
           _availableVersions
               .where((v) => v.version == savedIdOrVer)
               .firstOrNull;

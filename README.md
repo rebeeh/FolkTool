@@ -36,11 +36,11 @@
 ### 核心特性
 
 - **多模式刷入：** 支持[一键刷入](#-操作模式对比)、[分步操作](#-操作模式对比)及[仅修补（简单修补）](#-操作模式对比)。
-- **刷入前安全检查：** 在执行修补与刷入前自动校验 `boot.img` 完整性、内核版本兼容范围（`3.18 – 6.15`）、设备电量及内置工具链（详见 [SafetyService](lib/features/patching/services/safety_service.dart)）。
+- **刷入前安全检查：** 在执行修补与刷入前自动校验 `boot.img` 完整性、内核版本兼容范围（`3.18 – 6.18`）、设备电量及内置工具链（详见 [SafetyService](lib/features/patching/services/safety_service.dart)）。
 - **自动备份与恢复：** 修补前自动备份原始 `boot` 分区镜像，失败时支持一键恢复原厂 `boot`（详见 [PatchProvider](lib/features/patching/providers/patch_provider.dart)）。
 - **设备与客户端检测：** 自动识别 ADB / Fastboot 连接状态及客户端安装情况（[DeviceService](lib/features/device/services/device_service.dart)）。
 - **一键诊断导出：** 日志控制台支持一键复制、清空及导出完整诊断报告（包含系统环境、设备信息与运行日志）。
-- **内置驱动安装：** 集成高通、联发科、一加、OPPO 等常见设备 USB / Fastboot 驱动（[DriverService](lib/features/drivers/services/driver_service.dart)）。
+- **内置驱动安装：** 集成 Bootloader Fastboot 驱动（64/32 位，Legacy SHA-1）、OPPO 官方 USB 驱动、三星官方下载引导，以及带 Authenticode 签名校验保护的联发科 / 一加驱动条目（[DriverService](lib/features/drivers/services/driver_service.dart)）。
 
 ---
 
@@ -50,7 +50,7 @@
 | :--- | :--- |
 | **操作系统** | Windows 10 / Windows 11 (x64) |
 | **运行库** | [Microsoft Visual C++ 2015–2022 Redistributable (x64)](https://aka.ms/vs/17/release/vc_redist.x64.exe)（安装程序会自动检测并引导安装） |
-| **Android 设备** | ARM64 架构，Linux 内核版本 `3.18` 至 `6.15` |
+| **Android 设备** | ARM64 架构，Linux 内核版本 `3.18` 至 `6.18`（FolkPatch 0.13.9；APatch 官方为 `3.18` 至 `6.15`） |
 | **USB 驱动** | 已安装对应设备的 Android ADB / Fastboot 驱动（可使用内置驱动安装工具） |
 | **设备状态** | 已开启**开发者选项**与 **USB 调试**，且**已解锁 Bootloader (OEM Unlock)** |
 
@@ -78,7 +78,7 @@
 | **一键刷入 (Quick Patch)** | 适合希望全自动完成「安全校验 → 备份 → 修补 → 重启至 Fastboot → 刷入 → 重启」的用户 | 全自动 |
 | **分步操作 (Step-by-Step)** | 适合初次使用或需要手动控制重启/刷入时机的用户，每步均有详细指引 | 半自动 / 可暂停 |
 | **简单修补 (Simple Patch)** | 仅修补本地 `boot.img` 并保存输出文件，不自动连接或刷入设备 | 仅本地修补 |
-| **驱动安装 (Driver Install)** | 安装高通、联发科、一加、OPPO ADB/Fastboot 驱动 | 辅助工具 |
+| **驱动安装 (Driver Install)** | 安装 Bootloader Fastboot、OPPO、三星等官方/签名校验 USB 驱动 | 辅助工具 |
 
 ---
 

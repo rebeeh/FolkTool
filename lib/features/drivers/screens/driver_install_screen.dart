@@ -20,12 +20,12 @@ class _DriverInstallScreenState extends State<DriverInstallScreen> {
   String? _installedDriver;
   DriverInstallResult? _lastInstallResult;
 
-  Future<void> _installDriver(DriverInfo driver) async {
+  Future<void> _installDriver(DriverInfo driver, String displayTitle) async {
     final l10n = S.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(l10n.driverInstallConfirmTitle(driver.name)),
+        title: Text(l10n.driverInstallConfirmTitle(displayTitle)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -56,8 +56,9 @@ class _DriverInstallScreenState extends State<DriverInstallScreen> {
       _lastInstallResult = null;
     });
 
-    final result =
-        await _driverService.installDriverDetailed(driver.executableName);
+    final result = await _driverService.installDriverDetailed(
+      driver.executableName,
+    );
 
     if (!mounted) return;
     setState(() {
@@ -69,13 +70,14 @@ class _DriverInstallScreenState extends State<DriverInstallScreen> {
     });
 
     final semantic = context.semantic;
+    final feedbackText = result.launched
+        ? (result.rebootRequired
+              ? l10n.driverInstallRebootRequired
+              : l10n.installDriverSuccessReconnect(l10n.installDriverSuccess))
+        : (result.errorMessage ?? l10n.installDriverFailed(''));
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
-          result.launched
-              ? l10n.installDriverSuccessReconnect(l10n.installDriverSuccess)
-              : (result.errorMessage ?? l10n.installDriverFailed('')),
-        ),
+        content: Text(feedbackText),
         backgroundColor: result.launched
             ? semantic.success
             : Theme.of(context).colorScheme.error,
@@ -90,9 +92,9 @@ class _DriverInstallScreenState extends State<DriverInstallScreen> {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.unableOpenSamsungPage(e))),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.unableOpenSamsungPage(e))));
       }
     }
   }
@@ -102,9 +104,7 @@ class _DriverInstallScreenState extends State<DriverInstallScreen> {
     final l10n = S.of(context);
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.driverInstallPage),
-      ),
+      appBar: AppBar(title: Text(l10n.driverInstallPage)),
       body: LayoutBuilder(
         builder: (context, constraints) {
           final isCompact = constraints.maxWidth < 560;
@@ -252,7 +252,7 @@ class _DriverInstallScreenState extends State<DriverInstallScreen> {
                             l10n.versionVerifiedBadge,
                       )
                     : (_lastInstallResult!.errorMessage ??
-                        l10n.installDriverFailed('')),
+                          l10n.installDriverFailed('')),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: _lastInstallResult!.launched
                       ? semantic.success
@@ -352,6 +352,26 @@ class _DriverInstallScreenState extends State<DriverInstallScreen> {
     final semantic = context.semantic;
     final isInstalling = _installingDriver == driver.executableName;
     final isInstalled = _installedDriver == driver.executableName;
+    final isUnsignedBlocked =
+        driver.trustTier == DriverTrustTier.unsignedBlocked;
+
+    final (badgeLabel, badgeBg, badgeFg) = switch (driver.trustTier) {
+      DriverTrustTier.officialSigned => (
+        l10n.driverBadgeOfficialSigned,
+        semantic.success.withValues(alpha: 0.14),
+        semantic.success,
+      ),
+      DriverTrustTier.legacySha1 => (
+        l10n.driverBadgeLegacySha1,
+        semantic.warning.withValues(alpha: 0.14),
+        semantic.warning,
+      ),
+      DriverTrustTier.unsignedBlocked => (
+        l10n.driverBadgeUnsignedBlocked,
+        colorScheme.error.withValues(alpha: 0.12),
+        colorScheme.error,
+      ),
+    };
 
     return Card(
       child: Padding(
@@ -367,24 +387,45 @@ class _DriverInstallScreenState extends State<DriverInstallScreen> {
                     color: color.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: Icon(
-                    Icons.usb,
-                    color: color,
-                    size: 24,
-                  ),
+                  child: Icon(Icons.usb, color: color, size: 24),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        title,
-                        style: TextStyle(
-                          fontSize: 15.5,
-                          fontWeight: FontWeight.w600,
-                          color: colorScheme.onSurface,
-                        ),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            title,
+                            style: TextStyle(
+                              fontSize: 15.5,
+                              fontWeight: FontWeight.w600,
+                              color: colorScheme.onSurface,
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: badgeBg,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              badgeLabel,
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w600,
+                                color: badgeFg,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 4),
                       Text(
@@ -426,11 +467,44 @@ class _DriverInstallScreenState extends State<DriverInstallScreen> {
                   ],
                 ),
               )
+            else if (isUnsignedBlocked)
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: colorScheme.errorContainer.withValues(alpha: 0.35),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: colorScheme.error.withValues(alpha: 0.3),
+                  ),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.gpp_bad_outlined,
+                      color: colorScheme.error,
+                      size: 18,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        l10n.driverBlockedUnsignedNotice,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: colorScheme.onSurface,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              )
             else
               SizedBox(
                 width: double.infinity,
                 child: FilledButton.tonalIcon(
-                  onPressed: isInstalling ? null : () => _installDriver(driver),
+                  onPressed: isInstalling
+                      ? null
+                      : () => _installDriver(driver, title),
                   icon: isInstalling
                       ? const SizedBox(
                           width: 16,

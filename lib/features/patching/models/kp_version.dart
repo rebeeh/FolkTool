@@ -45,9 +45,9 @@ class KpVersion {
     this.kptoolsPath,
     this.kptoolsVersion,
     this.verifiedOnDisk = true,
-  })  : id = id ?? '${source.directoryName}-$version-$kpimgPath',
-        managerVersion = managerVersion ?? version,
-        supportsUnpack = supportsUnpack ?? _checkUnpackSupport(version);
+  }) : id = id ?? '${source.directoryName}-$version-$kpimgPath',
+       managerVersion = managerVersion ?? version,
+       supportsUnpack = supportsUnpack ?? _checkUnpackSupport(version);
 
   static bool _checkUnpackSupport(String version) {
     return compareVersions(version, '0.13.0') >= 0;
@@ -56,13 +56,12 @@ class KpVersion {
   static int compareVersions(String v1, String v2) {
     final clean1 = v1.replaceAll(RegExp(r'^[^0-9]*'), '');
     final clean2 = v2.replaceAll(RegExp(r'^[^0-9]*'), '');
-    final parts1 =
-        clean1.split('.').map((p) => int.tryParse(p) ?? 0).toList();
-    final parts2 =
-        clean2.split('.').map((p) => int.tryParse(p) ?? 0).toList();
+    final parts1 = clean1.split('.').map((p) => int.tryParse(p) ?? 0).toList();
+    final parts2 = clean2.split('.').map((p) => int.tryParse(p) ?? 0).toList();
 
-    final maxLen =
-        parts1.length > parts2.length ? parts1.length : parts2.length;
+    final maxLen = parts1.length > parts2.length
+        ? parts1.length
+        : parts2.length;
 
     for (var i = 0; i < maxLen; i++) {
       final p1 = i < parts1.length ? parts1[i] : 0;
@@ -107,7 +106,6 @@ class KpVersion {
     }
   }
 
-  bool get isNewerThan013 => supportsUnpack;
   bool get isLegacyChannel => channel == 'legacy' || !supportsUnpack;
   bool get isPrerelease => channel == 'prerelease';
 

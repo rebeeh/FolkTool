@@ -4,6 +4,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/config/app_config.dart';
+import '../../../core/l10n/l10n_helper.dart';
 import '../../../core/logging/log_entry.dart';
 import '../../device/models/device_info.dart';
 
@@ -37,7 +38,7 @@ class FileService {
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['img'],
-      dialogTitle: 'Select boot.img',
+      dialogTitle: appL10n.selectBootImage,
     );
 
     if (result != null && result.files.isNotEmpty) {
@@ -55,7 +56,7 @@ class FileService {
       type: FileType.custom,
       allowedExtensions: ['kpm'],
       allowMultiple: true,
-      dialogTitle: 'Select KPM Modules',
+      dialogTitle: appL10n.selectKpmModules,
     );
 
     if (result != null && result.files.isNotEmpty) {
@@ -85,25 +86,13 @@ class FileService {
   Future<String> getBackupDirectory() =>
       _ensureDocumentsSubdir(AppConfig.backupDirName);
 
-  Future<String> savePatchedImage(
-    String sourcePath, {
-    String? customName,
-  }) async {
-    final outputDir = await getOutputDirectory();
-    final timestamp =
-        DateTime.now().toString().replaceAll(':', '-').replaceAll('.', '-');
-    final fileName = customName ?? 'boot_patched_$timestamp.img';
-    final outputPath = p.join(outputDir, fileName);
-
-    await File(sourcePath).copy(outputPath);
-    return outputPath;
-  }
-
   Future<String?> savePatchedImageToLocation(String sourcePath) async {
-    final timestamp =
-        DateTime.now().toString().replaceAll(':', '-').replaceAll('.', '-');
+    final timestamp = DateTime.now()
+        .toString()
+        .replaceAll(':', '-')
+        .replaceAll('.', '-');
     final result = await FilePicker.platform.saveFile(
-      dialogTitle: 'Save Patched Image',
+      dialogTitle: appL10n.savePatchedFile,
       fileName: 'boot_patched_$timestamp.img',
       type: FileType.custom,
       allowedExtensions: ['img'],
@@ -118,8 +107,10 @@ class FileService {
 
   Future<String> saveLogFile(String content) async {
     final logsDir = await getLogsDirectory();
-    final timestamp =
-        DateTime.now().toString().replaceAll(':', '-').replaceAll('.', '-');
+    final timestamp = DateTime.now()
+        .toString()
+        .replaceAll(':', '-')
+        .replaceAll('.', '-');
     final fileName = 'log_$timestamp.txt';
     final outputPath = p.join(logsDir, fileName);
 
@@ -162,29 +153,31 @@ class FileService {
   /// Returns metadata for each entry in Recent Files without deleting missing files on disk.
   Future<List<RecentFileEntry>> getRecentFileDetails() async {
     final paths = await getRecentFiles();
-    return Future.wait(paths.map((path) async {
-      final file = File(path);
-      var exists = false;
-      int? size;
-      DateTime? modified;
-      try {
-        exists = await file.exists();
-        if (exists) {
-          final stat = await file.stat();
-          size = stat.size;
-          modified = stat.modified;
+    return Future.wait(
+      paths.map((path) async {
+        final file = File(path);
+        var exists = false;
+        int? size;
+        DateTime? modified;
+        try {
+          exists = await file.exists();
+          if (exists) {
+            final stat = await file.stat();
+            size = stat.size;
+            modified = stat.modified;
+          }
+        } catch (_) {
+          exists = false;
         }
-      } catch (_) {
-        exists = false;
-      }
-      return RecentFileEntry(
-        path: path,
-        fileName: p.basename(path),
-        exists: exists,
-        sizeBytes: size,
-        modifiedAt: modified,
-      );
-    }));
+        return RecentFileEntry(
+          path: path,
+          fileName: p.basename(path),
+          exists: exists,
+          sizeBytes: size,
+          modifiedAt: modified,
+        );
+      }),
+    );
   }
 
   Future<void> _addToRecentFiles(String filePath) async {
@@ -229,10 +222,7 @@ class FileService {
         await Process.run('explorer.exe', [dir.path]);
         return true;
       }
-      await Process.run(
-        Platform.isMacOS ? 'open' : 'xdg-open',
-        [dir.path],
-      );
+      await Process.run(Platform.isMacOS ? 'open' : 'xdg-open', [dir.path]);
       return true;
     } catch (_) {
       return false;
@@ -257,21 +247,11 @@ class FileService {
       }
       final dir = Directory(p.dirname(filePath));
       if (!await dir.exists()) return false;
-      await Process.run(
-        Platform.isMacOS ? 'open' : 'xdg-open',
-        [dir.path],
-      );
+      await Process.run(Platform.isMacOS ? 'open' : 'xdg-open', [dir.path]);
       return true;
     } catch (_) {
       return false;
     }
-  }
-
-  String generatePatchedFileName(String originalPath) {
-    final dir = p.dirname(originalPath);
-    final name = p.basenameWithoutExtension(originalPath);
-    final ext = p.extension(originalPath);
-    return p.join(dir, '${name}_patched$ext');
   }
 
   /// Creates a timestamped backup of the stock boot image before patching.

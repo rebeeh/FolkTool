@@ -158,43 +158,43 @@ class _AppShellScreenState extends State<AppShellScreen> {
   }
 
   List<_NavDestinationSpec> _navSpecs(S l10n) => [
-        _NavDestinationSpec(
-          icon: Icons.dashboard_outlined,
-          selectedIcon: Icons.dashboard_rounded,
-          label: l10n.navDashboard,
-          shortLabel: l10n.home,
-        ),
-        _NavDestinationSpec(
-          icon: Icons.flash_on_outlined,
-          selectedIcon: Icons.flash_on_rounded,
-          label: l10n.quickPatch,
-          shortLabel: l10n.navQuickShort,
-        ),
-        _NavDestinationSpec(
-          icon: Icons.list_alt_outlined,
-          selectedIcon: Icons.list_alt_rounded,
-          label: l10n.stepPatch,
-          shortLabel: l10n.navStepShort,
-        ),
-        _NavDestinationSpec(
-          icon: Icons.build_circle_outlined,
-          selectedIcon: Icons.build_circle_rounded,
-          label: l10n.simplePatch,
-          shortLabel: l10n.navLocalShort,
-        ),
-        _NavDestinationSpec(
-          icon: Icons.usb_outlined,
-          selectedIcon: Icons.usb_rounded,
-          label: l10n.driverInstall,
-          shortLabel: l10n.navDriversShort,
-        ),
-        _NavDestinationSpec(
-          icon: Icons.settings_outlined,
-          selectedIcon: Icons.settings_rounded,
-          label: l10n.navSettings,
-          shortLabel: l10n.navSettings,
-        ),
-      ];
+    _NavDestinationSpec(
+      icon: Icons.dashboard_outlined,
+      selectedIcon: Icons.dashboard_rounded,
+      label: l10n.navDashboard,
+      shortLabel: l10n.home,
+    ),
+    _NavDestinationSpec(
+      icon: Icons.flash_on_outlined,
+      selectedIcon: Icons.flash_on_rounded,
+      label: l10n.quickPatch,
+      shortLabel: l10n.navQuickShort,
+    ),
+    _NavDestinationSpec(
+      icon: Icons.list_alt_outlined,
+      selectedIcon: Icons.list_alt_rounded,
+      label: l10n.stepPatch,
+      shortLabel: l10n.navStepShort,
+    ),
+    _NavDestinationSpec(
+      icon: Icons.build_circle_outlined,
+      selectedIcon: Icons.build_circle_rounded,
+      label: l10n.simplePatch,
+      shortLabel: l10n.navLocalShort,
+    ),
+    _NavDestinationSpec(
+      icon: Icons.usb_outlined,
+      selectedIcon: Icons.usb_rounded,
+      label: l10n.driverInstall,
+      shortLabel: l10n.navDriversShort,
+    ),
+    _NavDestinationSpec(
+      icon: Icons.settings_outlined,
+      selectedIcon: Icons.settings_rounded,
+      label: l10n.navSettings,
+      shortLabel: l10n.navSettings,
+    ),
+  ];
 
   Future<void> _showCompactMoreSheet(
     BuildContext context,
@@ -218,7 +218,7 @@ class _AppShellScreenState extends State<AppShellScreen> {
                           ? specs[idx].selectedIcon
                           : specs[idx].icon,
                       color: _selectedNavIndex == idx
-                          ? Theme.of(context).colorScheme.primary
+                          ? Theme.of(ctx).colorScheme.primary
                           : null,
                     ),
                     title: Text(specs[idx].label),
@@ -329,7 +329,9 @@ class _AppShellScreenState extends State<AppShellScreen> {
   Widget build(BuildContext context) {
     final l10n = S.of(context);
     final isZh = context.select<LocaleProvider, bool>((p) => p.isZh);
-    final themeMode = context.select<ThemeProvider, ThemeMode>((p) => p.themeMode);
+    final themeMode = context.select<ThemeProvider, ThemeMode>(
+      (p) => p.themeMode,
+    );
     final colorScheme = Theme.of(context).colorScheme;
     final specs = _navSpecs(l10n);
 
@@ -381,7 +383,8 @@ class _AppShellScreenState extends State<AppShellScreen> {
                           ),
                           tooltip: l10n.toggleNavigation,
                           onPressed: () => setState(
-                              () => _sidebarCollapsed = !_sidebarCollapsed),
+                            () => _sidebarCollapsed = !_sidebarCollapsed,
+                          ),
                         ),
                   actions: [
                     PopupMenuButton<ThemeMode>(
@@ -395,8 +398,10 @@ class _AppShellScreenState extends State<AppShellScreen> {
                           value: ThemeMode.system,
                           child: Row(
                             children: [
-                              const Icon(Icons.brightness_auto_outlined,
-                                  size: 18),
+                              const Icon(
+                                Icons.brightness_auto_outlined,
+                                size: 18,
+                              ),
                               const SizedBox(width: 10),
                               Text(l10n.themeSystem),
                             ],
@@ -428,8 +433,9 @@ class _AppShellScreenState extends State<AppShellScreen> {
                       icon: const Icon(Icons.language),
                       onPressed: () =>
                           context.read<LocaleProvider>().toggleLanguage(),
-                      tooltip:
-                          isZh ? l10n.switchToEnglish : l10n.switchToChinese,
+                      tooltip: isZh
+                          ? l10n.switchToEnglish
+                          : l10n.switchToChinese,
                     ),
                     IconButton(
                       icon: const Icon(Icons.settings_outlined),
@@ -456,10 +462,16 @@ class _AppShellScreenState extends State<AppShellScreen> {
                         leading: isExpanded && !_sidebarCollapsed
                             ? Padding(
                                 padding: const EdgeInsets.only(
-                                    top: 4, bottom: 12, left: 12, right: 12),
+                                  top: 4,
+                                  bottom: 12,
+                                  left: 12,
+                                  right: 12,
+                                ),
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(
-                                      horizontal: 10, vertical: 6),
+                                    horizontal: 10,
+                                    vertical: 6,
+                                  ),
                                   decoration: BoxDecoration(
                                     color: colorScheme.primaryContainer
                                         .withValues(alpha: 0.55),
@@ -517,8 +529,9 @@ class _AppShellScreenState extends State<AppShellScreen> {
                 ),
                 bottomNavigationBar: isCompact
                     ? NavigationBar(
-                        selectedIndex:
-                            _selectedNavIndex >= 3 ? 3 : _selectedNavIndex,
+                        selectedIndex: _selectedNavIndex >= 3
+                            ? 3
+                            : _selectedNavIndex,
                         onDestinationSelected: (idx) {
                           if (idx < 3) {
                             _selectNav(idx);
@@ -578,8 +591,9 @@ class _AppShellScreenState extends State<AppShellScreen> {
                   children: [
                     if (_availableUpdate != null) ...[
                       Card(
-                        color:
-                            colorScheme.primaryContainer.withValues(alpha: 0.45),
+                        color: colorScheme.primaryContainer.withValues(
+                          alpha: 0.45,
+                        ),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 14,
@@ -815,8 +829,9 @@ class _AppShellScreenState extends State<AppShellScreen> {
                       color: entry.exists
                           ? colorScheme.onSurface
                           : colorScheme.onSurfaceVariant,
-                      decoration:
-                          entry.exists ? null : TextDecoration.lineThrough,
+                      decoration: entry.exists
+                          ? null
+                          : TextDecoration.lineThrough,
                     ),
                   ),
                 ),
@@ -827,10 +842,9 @@ class _AppShellScreenState extends State<AppShellScreen> {
                     vertical: 1,
                   ),
                   decoration: BoxDecoration(
-                    color: (entry.exists
-                            ? colorScheme.primary
-                            : colorScheme.error)
-                        .withValues(alpha: 0.12),
+                    color:
+                        (entry.exists ? colorScheme.primary : colorScheme.error)
+                            .withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(AppRadius.xs),
                   ),
                   child: Text(
@@ -911,9 +925,7 @@ class _AppShellScreenState extends State<AppShellScreen> {
     showDialog(
       context: context,
       builder: (context) => Dialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: Container(
           constraints: const BoxConstraints(maxWidth: 400),
           padding: const EdgeInsets.all(24),
@@ -934,22 +946,12 @@ class _AppShellScreenState extends State<AppShellScreen> {
                 ),
                 const SizedBox(height: 8),
                 CircleAvatar(
-                  radius: 44,
-                  backgroundColor: colorScheme.surfaceContainerHighest,
-                  child: ClipOval(
-                    child: Image.network(
-                      'http://q.qlogo.cn/headimg_dl?dst_uin=3231515355&spec=640&img_type=jpg',
-                      width: 88,
-                      height: 88,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
-                        return Icon(
-                          Icons.person,
-                          size: 44,
-                          color: colorScheme.onSurfaceVariant,
-                        );
-                      },
-                    ),
+                  radius: 40,
+                  backgroundColor: colorScheme.primaryContainer,
+                  child: Icon(
+                    Icons.security_rounded,
+                    size: 40,
+                    color: colorScheme.onPrimaryContainer,
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -1064,8 +1066,9 @@ class _AppShellScreenState extends State<AppShellScreen> {
                   width: double.infinity,
                   child: FilledButton(
                     onPressed: () => Navigator.pop(context),
-                    child:
-                        Text(MaterialLocalizations.of(context).okButtonLabel),
+                    child: Text(
+                      MaterialLocalizations.of(context).okButtonLabel,
+                    ),
                   ),
                 ),
               ],

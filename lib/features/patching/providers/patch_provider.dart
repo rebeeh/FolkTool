@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import '../../../core/config/app_config.dart';
@@ -25,9 +27,9 @@ class PatchProvider extends ChangeNotifier with SafeChangeNotifierMixin {
     KpToolsService? kptoolsService,
     FileService? fileService,
     SafetyService? safetyService,
-  })  : _kptoolsService = kptoolsService ?? KpToolsService(),
-        _fileService = fileService ?? FileService(),
-        _safetyService = safetyService ?? SafetyService();
+  }) : _kptoolsService = kptoolsService ?? KpToolsService(),
+       _fileService = fileService ?? FileService(),
+       _safetyService = safetyService ?? SafetyService();
 
   String? _selectedFilePath;
   String? _patchedFilePath;
@@ -38,11 +40,13 @@ class PatchProvider extends ChangeNotifier with SafeChangeNotifierMixin {
   PatchOperationState _operationState = PatchOperationState.idle;
   FlashingPhase _phase = FlashingPhase.idle;
   final List<LogEntry> _logs = [];
+  int _logRevision = 0;
   String? _errorMessage;
   AppError? _lastError;
   bool _isCancelling = false;
   String _operationId = '';
   String? _activeDeviceSerial;
+  Future<void> _logPersistChain = Future.value();
 
   String? get selectedFilePath => _selectedFilePath;
   String? get patchedFilePath => _patchedFilePath;
@@ -57,22 +61,13 @@ class PatchProvider extends ChangeNotifier with SafeChangeNotifierMixin {
   static const int maxLogEntries = 2000;
 
   List<LogEntry> get logs => List.unmodifiable(_logs);
+  int get logRevision => _logRevision;
   String? get errorMessage => _errorMessage;
   AppError? get lastError => _lastError;
   String get operationId => _operationId;
   bool get isRunning => _operationState == PatchOperationState.running;
-  bool get isCriticalOperationInProgress =>
-      isRunning &&
-      (_phase == FlashingPhase.rebootingToFastboot ||
-          _phase == FlashingPhase.fastbootDetection ||
-          _phase == FlashingPhase.flashing ||
-          _phase == FlashingPhase.rebootingToSystem);
-  bool get isCompleted => _operationState == PatchOperationState.completed;
-  bool get isFailed => _operationState == PatchOperationState.failed;
   bool get canSafelyRetry =>
       _phase != FlashingPhase.uncertain && (_lastError?.canSafelyRetry ?? true);
-  double get progress =>
-      _steps.isEmpty ? 0 : (_currentStepIndex + 1) / _steps.length;
 
   void clearError() {
     _lastError = null;
@@ -81,38 +76,41 @@ class PatchProvider extends ChangeNotifier with SafeChangeNotifierMixin {
   }
 
   void setSelectedFile(String path) {
+    if (isRunning) return;
     _selectedFilePath = path;
     _patchedFilePath = null;
+    _backupFilePath = null;
     _operationState = PatchOperationState.idle;
     _phase = FlashingPhase.idle;
     _logs.clear();
+    _logRevision++;
     _errorMessage = null;
     _lastError = null;
     notifyListeners();
   }
 
   void setKpmModules(Set<String> modules) {
+    if (isRunning) return;
     _selectedKpmModules = Set.from(modules);
     notifyListeners();
   }
 
-  void addKpmModule(String path) {
-    _selectedKpmModules.add(path);
-    notifyListeners();
-  }
-
   void removeKpmModule(String path) {
+    if (isRunning) return;
     _selectedKpmModules.remove(path);
     notifyListeners();
   }
 
   void clearKpmModules() {
+    if (isRunning) return;
     _selectedKpmModules.clear();
     notifyListeners();
   }
 
   void clearLogs() {
+    if (isRunning) return;
     _logs.clear();
+    _logRevision++;
     notifyListeners();
   }
 
@@ -142,24 +140,29 @@ class PatchProvider extends ChangeNotifier with SafeChangeNotifierMixin {
       _logs.removeRange(0, _logs.length - maxLogEntries + 1);
     }
     _logs.add(entry);
+    _logRevision++;
     debugPrint(entry.toFormattedString());
     notifyListeners();
   }
 
-  Future<void> _persistSessionLogs() async {
-    if (_logs.isEmpty) return;
-    try {
-      final content = _logs.map((e) => e.toFormattedString()).join('\n');
-      await _fileService.saveLatestSessionLog(content);
-    } catch (_) {
-      // Best-effort crash-safe flush; ignored if documents directory is unavailable (e.g., headless tests).
-    }
+  Future<void> _persistSessionLogs() {
+    if (_logs.isEmpty) return _logPersistChain;
+    final content = _logs.map((e) => e.toFormattedString()).join('\n');
+    final next = _logPersistChain.then((_) async {
+      try {
+        await _fileService.saveLatestSessionLog(content);
+      } catch (_) {
+        // Best-effort crash-safe flush; ignored if documents directory is unavailable (e.g., headless tests).
+      }
+    });
+    _logPersistChain = next;
+    return next;
   }
 
-  void _failWithError(
+  Future<void> _failWithError(
     AppError error, {
     FlashingPhase phase = FlashingPhase.failed,
-  }) {
+  }) async {
     _phase = phase;
     _operationState = PatchOperationState.failed;
     _errorMessage = error.message;
@@ -170,15 +173,60 @@ class PatchProvider extends ChangeNotifier with SafeChangeNotifierMixin {
       category: error.category,
       technicalDetails: error.technicalDetails,
     );
-    _persistSessionLogs();
     notifyListeners();
+    await _persistSessionLogs();
   }
 
-  void _updateStepStatus(
-    int index,
-    StepStatus status, {
-    String? errorMessage,
-  }) {
+  Future<void> _failFastbootd(
+    DeviceProvider deviceProvider, {
+    int? stepIndex,
+  }) async {
+    final l10n = appL10n;
+    if (stepIndex != null) {
+      _updateStepStatus(
+        stepIndex,
+        StepStatus.failed,
+        errorMessage: l10n.errTitleFastbootdBlocked,
+      );
+    }
+    await _failWithError(
+      AppError(
+        category: AppErrorCategory.fastboot,
+        title: l10n.errTitleFastbootdBlocked,
+        message: l10n.errMsgFastbootdBlocked(
+          deviceProvider.selectedTargetDevice?.serial ?? '',
+        ),
+        affectedStage: 'Fastboot Detection',
+        deviceSafe: true,
+        nextSteps: l10n.fastbootdDetectedDesc,
+        canSafelyRetry: true,
+      ),
+    );
+  }
+
+  Future<void> _failFastbootTimeout({int? stepIndex}) async {
+    final l10n = appL10n;
+    if (stepIndex != null) {
+      _updateStepStatus(
+        stepIndex,
+        StepStatus.failed,
+        errorMessage: l10n.logWaitFastbootTimeout,
+      );
+    }
+    await _failWithError(
+      AppError(
+        category: AppErrorCategory.fastboot,
+        title: l10n.errTitleFastbootTimeout,
+        message: l10n.errMsgFastbootTimeout,
+        affectedStage: 'Fastboot Detection',
+        deviceSafe: true,
+        nextSteps: l10n.errNextFastbootTimeout,
+        canSafelyRetry: true,
+      ),
+    );
+  }
+
+  void _updateStepStatus(int index, StepStatus status, {String? errorMessage}) {
     if (index >= 0 && index < _steps.length) {
       _steps[index].status = status;
       _steps[index].errorMessage = errorMessage;
@@ -194,15 +242,17 @@ class PatchProvider extends ChangeNotifier with SafeChangeNotifierMixin {
     final l10n = appL10n;
 
     if (_selectedFilePath == null) {
-      _failWithError(AppError(
-        category: AppErrorCategory.file,
-        title: l10n.errTitleNoBootSelected,
-        message: l10n.errSelectBootFirst,
-        affectedStage: 'Preflight',
-        deviceSafe: true,
-        nextSteps: l10n.errNextSelectBoot,
-        canSafelyRetry: true,
-      ));
+      await _failWithError(
+        AppError(
+          category: AppErrorCategory.file,
+          title: l10n.errTitleNoBootSelected,
+          message: l10n.errSelectBootFirst,
+          affectedStage: 'Preflight',
+          deviceSafe: true,
+          nextSteps: l10n.errNextSelectBoot,
+          canSafelyRetry: true,
+        ),
+      );
       return;
     }
 
@@ -215,6 +265,7 @@ class PatchProvider extends ChangeNotifier with SafeChangeNotifierMixin {
     _steps = OperationStep.getQuickPatchSteps();
     _currentStepIndex = -1;
     _logs.clear();
+    _logRevision++;
     _errorMessage = null;
     _lastError = null;
     _isCancelling = false;
@@ -247,7 +298,7 @@ class PatchProvider extends ChangeNotifier with SafeChangeNotifierMixin {
       if (!preflight.passed) {
         final msg = preflight.errors.join('; ');
         _updateStepStatus(0, StepStatus.failed, errorMessage: msg);
-        _failWithError(
+        await _failWithError(
           preflight.primaryError ??
               AppError(
                 category: AppErrorCategory.imageValidation,
@@ -295,6 +346,14 @@ class PatchProvider extends ChangeNotifier with SafeChangeNotifierMixin {
           _updateStepStatus(1, StepStatus.completed);
         } else {
           _addLog(LogLevel.warning, l10n.logBackupFailed);
+          try {
+            _backupFilePath = await _fileService.backupBootImage(
+              _selectedFilePath!,
+            );
+            _addLog(LogLevel.info, l10n.logBackupComplete(_backupFilePath!));
+          } catch (_) {
+            // Keep backup path unset if local fallback copy also fails.
+          }
           _updateStepStatus(1, StepStatus.completed);
         }
       } else {
@@ -338,16 +397,18 @@ class PatchProvider extends ChangeNotifier with SafeChangeNotifierMixin {
           StepStatus.failed,
           errorMessage: patchResult.errorMessage,
         );
-        _failWithError(AppError(
-          category: AppErrorCategory.process,
-          title: l10n.errTitlePatchFailed,
-          message: patchResult.errorMessage ?? l10n.errTitlePatchFailed,
-          affectedStage: 'Patching',
-          deviceSafe: true,
-          nextSteps: l10n.errNextPatchFailed,
-          canSafelyRetry: true,
-          technicalDetails: patchResult.errorMessage,
-        ));
+        await _failWithError(
+          AppError(
+            category: AppErrorCategory.process,
+            title: l10n.errTitlePatchFailed,
+            message: patchResult.errorMessage ?? l10n.errTitlePatchFailed,
+            affectedStage: 'Patching',
+            deviceSafe: true,
+            nextSteps: l10n.errNextPatchFailed,
+            canSafelyRetry: true,
+            technicalDetails: patchResult.errorMessage,
+          ),
+        );
         return;
       }
 
@@ -366,16 +427,33 @@ class PatchProvider extends ChangeNotifier with SafeChangeNotifierMixin {
       _updateStepStatus(3, StepStatus.inProgress);
       _addLog(LogLevel.info, l10n.logSavingFile);
 
-      final savedPath = await _fileService.savePatchedImage(
-        _patchedFilePath!,
-        customName: 'boot_patched_$timestamp.img',
-      );
-      _addLog(LogLevel.success, l10n.logFileSaved(savedPath));
+      final outFile = File(_patchedFilePath!);
+      if (!await outFile.exists() || await outFile.length() == 0) {
+        _updateStepStatus(
+          3,
+          StepStatus.failed,
+          errorMessage: l10n.errTitlePatchFailed,
+        );
+        await _failWithError(
+          AppError(
+            category: AppErrorCategory.file,
+            title: l10n.errTitlePatchFailed,
+            message: l10n.errMsgEmptyBoot,
+            affectedStage: 'Validation',
+            deviceSafe: true,
+            nextSteps: l10n.errNextPatchFailed,
+            canSafelyRetry: true,
+          ),
+        );
+        return;
+      }
+      _addLog(LogLevel.success, l10n.logFileSaved(_patchedFilePath!));
       _updateStepStatus(3, StepStatus.completed);
 
       if (_isCancelling) {
         _phase = FlashingPhase.idle;
         _operationState = PatchOperationState.cancelled;
+        _isCancelling = false;
         notifyListeners();
         return;
       }
@@ -386,62 +464,70 @@ class PatchProvider extends ChangeNotifier with SafeChangeNotifierMixin {
 
       if (deviceProvider.hasFastbootDevice) {
         _addLog(LogLevel.success, l10n.logDeviceInFastboot);
+      } else if (deviceProvider.hasFastbootdDevice) {
+        await _failFastbootd(deviceProvider, stepIndex: 4);
+        return;
       } else if (deviceProvider.hasAdbDevice) {
         _addLog(LogLevel.info, l10n.logRebootingToFastboot);
+        _phase = FlashingPhase.fastbootDetection;
         final rebootSuccess = await deviceProvider.rebootToFastboot();
         if (!rebootSuccess) {
-          _addLog(LogLevel.warning, l10n.logAutoRebootFailed);
+          if (deviceProvider.hasFastbootdDevice) {
+            await _failFastbootd(deviceProvider, stepIndex: 4);
+          } else {
+            final rawAdbErr = deviceProvider.lastRawError;
+            if (rawAdbErr != null && rawAdbErr.isNotEmpty) {
+              _updateStepStatus(
+                4,
+                StepStatus.failed,
+                errorMessage: l10n.logWaitFastbootTimeout,
+              );
+              await _failWithError(
+                DeviceService.classifyAdbError(
+                  rawAdbErr,
+                  stage: 'Reboot to Fastboot',
+                ),
+              );
+            } else {
+              await _failFastbootTimeout(stepIndex: 4);
+            }
+          }
+          return;
         }
       } else {
         _addLog(LogLevel.warning, l10n.logNoAdbDevice);
-
+        _phase = FlashingPhase.fastbootDetection;
         for (int i = 0; i < 30; i++) {
           await Future.delayed(const Duration(seconds: 2));
           if (_isCancelling) {
             _phase = FlashingPhase.idle;
             _operationState = PatchOperationState.cancelled;
+            _isCancelling = false;
             notifyListeners();
             return;
           }
           await deviceProvider.pollDuringOperation();
-          if (deviceProvider.hasFastbootDevice) {
+          if (deviceProvider.hasFastbootDevice ||
+              deviceProvider.hasFastbootdDevice) {
             break;
           }
         }
-      }
-
-      _phase = FlashingPhase.fastbootDetection;
-      if (!deviceProvider.hasFastbootDevice) {
-        final found = await deviceProvider.waitForFastboot(
-          expectedSerial: _activeDeviceSerial,
-        );
-        if (!found) {
-          _updateStepStatus(
-            4,
-            StepStatus.failed,
-            errorMessage: l10n.logWaitFastbootTimeout,
-          );
-          final rawAdbErr = deviceProvider.lastRawError;
-          if (rawAdbErr != null && rawAdbErr.isNotEmpty) {
-            _failWithError(
-              DeviceService.classifyAdbError(
-                rawAdbErr,
-                stage: 'Reboot to Fastboot',
-              ),
-            );
-          } else {
-            _failWithError(AppError(
-              category: AppErrorCategory.fastboot,
-              title: l10n.errTitleFastbootTimeout,
-              message: l10n.errMsgFastbootTimeout,
-              affectedStage: 'Fastboot Detection',
-              deviceSafe: true,
-              nextSteps: l10n.errNextFastbootTimeout,
-              canSafelyRetry: true,
-            ));
-          }
+        if (deviceProvider.hasFastbootdDevice) {
+          await _failFastbootd(deviceProvider, stepIndex: 4);
           return;
         }
+        if (!deviceProvider.hasFastbootDevice) {
+          await _failFastbootTimeout(stepIndex: 4);
+          return;
+        }
+      }
+
+      if (_isCancelling) {
+        _phase = FlashingPhase.idle;
+        _operationState = PatchOperationState.cancelled;
+        _isCancelling = false;
+        notifyListeners();
+        return;
       }
 
       _addLog(LogLevel.success, l10n.logDeviceInFastboot);
@@ -478,7 +564,8 @@ class PatchProvider extends ChangeNotifier with SafeChangeNotifierMixin {
           StepStatus.failed,
           errorMessage: l10n.logFlashFailed,
         );
-        final rawFlashErr = deviceProvider.lastRawError ??
+        final rawFlashErr =
+            deviceProvider.lastRawError ??
             (_logs.isNotEmpty ? _logs.last.message : l10n.errFlashBootFailed);
         final classified = DeviceService.classifyFastbootError(
           rawFlashErr,
@@ -487,8 +574,8 @@ class PatchProvider extends ChangeNotifier with SafeChangeNotifierMixin {
         );
         final isPreWriteSafeFailure =
             classified.category == AppErrorCategory.fastboot &&
-                classified.deviceSafe;
-        _failWithError(
+            classified.deviceSafe;
+        await _failWithError(
           classified,
           phase: isPreWriteSafeFailure
               ? FlashingPhase.failed
@@ -531,7 +618,7 @@ class PatchProvider extends ChangeNotifier with SafeChangeNotifierMixin {
       await _persistSessionLogs();
       notifyListeners();
     } catch (e) {
-      _failWithError(
+      await _failWithError(
         AppError(
           category: AppErrorCategory.application,
           title: l10n.errTitleUnexpected,
@@ -556,15 +643,17 @@ class PatchProvider extends ChangeNotifier with SafeChangeNotifierMixin {
     final l10n = appL10n;
 
     if (_selectedFilePath == null) {
-      _failWithError(AppError(
-        category: AppErrorCategory.file,
-        title: l10n.errTitleNoBootSelected,
-        message: l10n.errSelectBootFirst,
-        affectedStage: 'Preflight',
-        deviceSafe: true,
-        nextSteps: l10n.errNextSelectBoot,
-        canSafelyRetry: true,
-      ));
+      await _failWithError(
+        AppError(
+          category: AppErrorCategory.file,
+          title: l10n.errTitleNoBootSelected,
+          message: l10n.errSelectBootFirst,
+          affectedStage: 'Preflight',
+          deviceSafe: true,
+          nextSteps: l10n.errNextSelectBoot,
+          canSafelyRetry: true,
+        ),
+      );
       return false;
     }
 
@@ -572,7 +661,9 @@ class PatchProvider extends ChangeNotifier with SafeChangeNotifierMixin {
     _operationId = generateOperationId();
     _operationState = PatchOperationState.running;
     _phase = FlashingPhase.preflight;
+    _isCancelling = false;
     _logs.clear();
+    _logRevision++;
     _errorMessage = null;
     _lastError = null;
     notifyListeners();
@@ -594,7 +685,7 @@ class PatchProvider extends ChangeNotifier with SafeChangeNotifierMixin {
         _addLog(LogLevel.warning, warning);
       }
       if (!preflight.passed) {
-        _failWithError(
+        await _failWithError(
           preflight.primaryError ??
               AppError(
                 category: AppErrorCategory.imageValidation,
@@ -626,40 +717,49 @@ class PatchProvider extends ChangeNotifier with SafeChangeNotifierMixin {
         onLog: (line) => _addLog(LogLevel.info, line),
       );
 
+      if (_isCancelling) {
+        _phase = FlashingPhase.idle;
+        _operationState = PatchOperationState.cancelled;
+        _isCancelling = false;
+        notifyListeners();
+        return false;
+      }
+
       if (result.success) {
         _phase = FlashingPhase.completed;
         _operationState = PatchOperationState.completed;
-        _addLog(
-          LogLevel.success,
-          l10n.logPatchComplete(_patchedFilePath!),
-        );
+        _addLog(LogLevel.success, l10n.logPatchComplete(_patchedFilePath!));
         await _persistSessionLogs();
         notifyListeners();
         return true;
       } else {
-        _failWithError(AppError(
-          category: AppErrorCategory.process,
-          title: l10n.errTitlePatchFailed,
-          message: result.errorMessage ?? l10n.errTitlePatchFailed,
-          affectedStage: 'Patching',
-          deviceSafe: true,
-          nextSteps: l10n.errNextPatchFailed,
-          canSafelyRetry: true,
-          technicalDetails: result.errorMessage,
-        ));
+        await _failWithError(
+          AppError(
+            category: AppErrorCategory.process,
+            title: l10n.errTitlePatchFailed,
+            message: result.errorMessage ?? l10n.errTitlePatchFailed,
+            affectedStage: 'Patching',
+            deviceSafe: true,
+            nextSteps: l10n.errNextPatchFailed,
+            canSafelyRetry: true,
+            technicalDetails: result.errorMessage,
+          ),
+        );
         return false;
       }
     } catch (e) {
-      _failWithError(AppError(
-        category: AppErrorCategory.process,
-        title: l10n.errTitlePatchFailed,
-        message: l10n.logPatchException(e),
-        affectedStage: 'Patching',
-        deviceSafe: true,
-        nextSteps: l10n.errNextUnexpected,
-        canSafelyRetry: true,
-        technicalDetails: e.toString(),
-      ));
+      await _failWithError(
+        AppError(
+          category: AppErrorCategory.process,
+          title: l10n.errTitlePatchFailed,
+          message: l10n.logPatchException(e),
+          affectedStage: 'Patching',
+          deviceSafe: true,
+          nextSteps: l10n.errNextUnexpected,
+          canSafelyRetry: true,
+          technicalDetails: e.toString(),
+        ),
+      );
       return false;
     }
   }
@@ -671,14 +771,17 @@ class PatchProvider extends ChangeNotifier with SafeChangeNotifierMixin {
   }
 
   void reset() {
+    if (isRunning) return;
     _selectedFilePath = null;
     _patchedFilePath = null;
+    _backupFilePath = null;
     _selectedKpmModules.clear();
     _steps = [];
     _currentStepIndex = -1;
     _operationState = PatchOperationState.idle;
     _phase = FlashingPhase.idle;
     _logs.clear();
+    _logRevision++;
     _errorMessage = null;
     _lastError = null;
     _activeDeviceSerial = null;
@@ -702,31 +805,95 @@ class PatchProvider extends ChangeNotifier with SafeChangeNotifierMixin {
     );
   }
 
-  /// Flashes [patchedFilePath] in Step-by-Step mode with Fastboot classification & logging.
+  /// Flashes [patchedFilePath] in Step-by-Step mode with Fastboot preflight, classification & logging.
   Future<bool> flashPatchedBootOnDevice(DeviceProvider deviceProvider) async {
     if (isRunning) return false;
     final imagePath = _patchedFilePath;
-    if (imagePath == null) return false;
     final l10n = appL10n;
+    if (imagePath == null) {
+      await _failWithError(
+        AppError(
+          category: AppErrorCategory.file,
+          title: l10n.errTitleBootNotFound,
+          message: l10n.errSelectBootFirst,
+          affectedStage: 'Step Flash',
+          deviceSafe: true,
+          nextSteps: l10n.errNextSelectBoot,
+          canSafelyRetry: true,
+        ),
+      );
+      return false;
+    }
 
-    _activeDeviceSerial = deviceProvider.selectedTargetDevice?.serial;
+    final targetDevice = deviceProvider.selectedTargetDevice;
+    _activeDeviceSerial = targetDevice?.serial;
     _operationId = generateOperationId();
     _operationState = PatchOperationState.running;
-    _phase = FlashingPhase.flashing;
+    _phase = FlashingPhase.preflight;
     _errorMessage = null;
     _lastError = null;
     deviceProvider.setOperationLocked(true);
-    _addLog(LogLevel.info, l10n.logFlashingBoot);
-    await _persistSessionLogs();
     notifyListeners();
 
     try {
+      final connectedCount = deviceProvider.hasMultipleDevices
+          ? 2
+          : (targetDevice != null ? 1 : 0);
+      final preflight = await _safetyService.runPreflightChecks(
+        bootImagePath: imagePath,
+        deviceInfo: targetDevice,
+        batteryLevel: targetDevice?.batteryLevel,
+        checkBinaries: false,
+        checkImageMagic: true,
+        requireConnectedDevice: true,
+        connectedDeviceCount: connectedCount,
+      );
+      for (final warning in preflight.warnings) {
+        _addLog(LogLevel.warning, warning);
+      }
+      if (!preflight.passed) {
+        await _failWithError(
+          preflight.primaryError ??
+              AppError(
+                category: AppErrorCategory.imageValidation,
+                title: l10n.errTitlePreflightFailed,
+                message: preflight.errors.join('; '),
+                affectedStage: 'Step Flash',
+                deviceSafe: true,
+                nextSteps: l10n.errNextPreflightFailed,
+                canSafelyRetry: true,
+              ),
+        );
+        return false;
+      }
+
+      if (!deviceProvider.hasFastbootDevice) {
+        await _failWithError(
+          AppError(
+            category: AppErrorCategory.fastboot,
+            title: l10n.errTitleNoDevice,
+            message: l10n.logDeviceNotFastboot,
+            affectedStage: 'Step Flash',
+            deviceSafe: true,
+            nextSteps: l10n.errNextFastbootTimeout,
+            canSafelyRetry: true,
+          ),
+        );
+        return false;
+      }
+
+      _phase = FlashingPhase.flashing;
+      _addLog(LogLevel.info, l10n.logFlashingBoot);
+      await _persistSessionLogs();
+      notifyListeners();
+
       final ok = await deviceProvider.flashBoot(
         imagePath,
         onLog: (line) => _addLog(LogLevel.info, line),
       );
       if (!ok) {
-        final rawErr = deviceProvider.lastRawError ??
+        final rawErr =
+            deviceProvider.lastRawError ??
             (_logs.isNotEmpty ? _logs.last.message : l10n.errFlashBootFailed);
         final classified = DeviceService.classifyFastbootError(
           rawErr,
@@ -735,8 +902,8 @@ class PatchProvider extends ChangeNotifier with SafeChangeNotifierMixin {
         );
         final isPreWriteSafeFailure =
             classified.category == AppErrorCategory.fastboot &&
-                classified.deviceSafe;
-        _failWithError(
+            classified.deviceSafe;
+        await _failWithError(
           classified,
           phase: isPreWriteSafeFailure
               ? FlashingPhase.failed
