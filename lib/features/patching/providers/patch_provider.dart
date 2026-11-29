@@ -46,6 +46,7 @@ class PatchProvider extends ChangeNotifier with SafeChangeNotifierMixin {
   bool _isCancelling = false;
   String _operationId = '';
   String? _activeDeviceSerial;
+  Future<void> _logPersistChain = Future.value();
 
   String? get selectedFilePath => _selectedFilePath;
   String? get patchedFilePath => _patchedFilePath;
@@ -144,20 +145,24 @@ class PatchProvider extends ChangeNotifier with SafeChangeNotifierMixin {
     notifyListeners();
   }
 
-  Future<void> _persistSessionLogs() async {
-    if (_logs.isEmpty) return;
-    try {
-      final content = _logs.map((e) => e.toFormattedString()).join('\n');
-      await _fileService.saveLatestSessionLog(content);
-    } catch (_) {
-      // Best-effort crash-safe flush; ignored if documents directory is unavailable (e.g., headless tests).
-    }
+  Future<void> _persistSessionLogs() {
+    if (_logs.isEmpty) return _logPersistChain;
+    final content = _logs.map((e) => e.toFormattedString()).join('\n');
+    final next = _logPersistChain.then((_) async {
+      try {
+        await _fileService.saveLatestSessionLog(content);
+      } catch (_) {
+        // Best-effort crash-safe flush; ignored if documents directory is unavailable (e.g., headless tests).
+      }
+    });
+    _logPersistChain = next;
+    return next;
   }
 
-  void _failWithError(
+  Future<void> _failWithError(
     AppError error, {
     FlashingPhase phase = FlashingPhase.failed,
-  }) {
+  }) async {
     _phase = phase;
     _operationState = PatchOperationState.failed;
     _errorMessage = error.message;
@@ -168,11 +173,14 @@ class PatchProvider extends ChangeNotifier with SafeChangeNotifierMixin {
       category: error.category,
       technicalDetails: error.technicalDetails,
     );
-    _persistSessionLogs();
     notifyListeners();
+    await _persistSessionLogs();
   }
 
-  void _failFastbootd(DeviceProvider deviceProvider, {int? stepIndex}) {
+  Future<void> _failFastbootd(
+    DeviceProvider deviceProvider, {
+    int? stepIndex,
+  }) async {
     final l10n = appL10n;
     if (stepIndex != null) {
       _updateStepStatus(
@@ -181,7 +189,7 @@ class PatchProvider extends ChangeNotifier with SafeChangeNotifierMixin {
         errorMessage: l10n.errTitleFastbootdBlocked,
       );
     }
-    _failWithError(
+    await _failWithError(
       AppError(
         category: AppErrorCategory.fastboot,
         title: l10n.errTitleFastbootdBlocked,
@@ -196,7 +204,7 @@ class PatchProvider extends ChangeNotifier with SafeChangeNotifierMixin {
     );
   }
 
-  void _failFastbootTimeout({int? stepIndex}) {
+  Future<void> _failFastbootTimeout({int? stepIndex}) async {
     final l10n = appL10n;
     if (stepIndex != null) {
       _updateStepStatus(
@@ -205,7 +213,7 @@ class PatchProvider extends ChangeNotifier with SafeChangeNotifierMixin {
         errorMessage: l10n.logWaitFastbootTimeout,
       );
     }
-    _failWithError(
+    await _failWithError(
       AppError(
         category: AppErrorCategory.fastboot,
         title: l10n.errTitleFastbootTimeout,
@@ -234,7 +242,7 @@ class PatchProvider extends ChangeNotifier with SafeChangeNotifierMixin {
     final l10n = appL10n;
 
     if (_selectedFilePath == null) {
-      _failWithError(
+      await _failWithError(
         AppError(
           category: AppErrorCategory.file,
           title: l10n.errTitleNoBootSelected,
@@ -290,7 +298,7 @@ class PatchProvider extends ChangeNotifier with SafeChangeNotifierMixin {
       if (!preflight.passed) {
         final msg = preflight.errors.join('; ');
         _updateStepStatus(0, StepStatus.failed, errorMessage: msg);
-        _failWithError(
+        await _failWithError(
           preflight.primaryError ??
               AppError(
                 category: AppErrorCategory.imageValidation,
@@ -389,7 +397,7 @@ class PatchProvider extends ChangeNotifier with SafeChangeNotifierMixin {
           StepStatus.failed,
           errorMessage: patchResult.errorMessage,
         );
-        _failWithError(
+        await _failWithError(
           AppError(
             category: AppErrorCategory.process,
             title: l10n.errTitlePatchFailed,
@@ -426,7 +434,7 @@ class PatchProvider extends ChangeNotifier with SafeChangeNotifierMixin {
           StepStatus.failed,
           errorMessage: l10n.errTitlePatchFailed,
         );
-        _failWithError(
+        await _failWithError(
           AppError(
             category: AppErrorCategory.file,
             title: l10n.errTitlePatchFailed,
@@ -457,7 +465,7 @@ class PatchProvider extends ChangeNotifier with SafeChangeNotifierMixin {
       if (deviceProvider.hasFastbootDevice) {
         _addLog(LogLevel.success, l10n.logDeviceInFastboot);
       } else if (deviceProvider.hasFastbootdDevice) {
-        _failFastbootd(deviceProvider, stepIndex: 4);
+        await _failFastbootd(deviceProvider, stepIndex: 4);
         return;
       } else if (deviceProvider.hasAdbDevice) {
         _addLog(LogLevel.info, l10n.logRebootingToFastboot);
@@ -465,7 +473,7 @@ class PatchProvider extends ChangeNotifier with SafeChangeNotifierMixin {
         final rebootSuccess = await deviceProvider.rebootToFastboot();
         if (!rebootSuccess) {
           if (deviceProvider.hasFastbootdDevice) {
-            _failFastbootd(deviceProvider, stepIndex: 4);
+            await _failFastbootd(deviceProvider, stepIndex: 4);
           } else {
             final rawAdbErr = deviceProvider.lastRawError;
             if (rawAdbErr != null && rawAdbErr.isNotEmpty) {
@@ -474,14 +482,14 @@ class PatchProvider extends ChangeNotifier with SafeChangeNotifierMixin {
                 StepStatus.failed,
                 errorMessage: l10n.logWaitFastbootTimeout,
               );
-              _failWithError(
+              await _failWithError(
                 DeviceService.classifyAdbError(
                   rawAdbErr,
                   stage: 'Reboot to Fastboot',
                 ),
               );
             } else {
-              _failFastbootTimeout(stepIndex: 4);
+              await _failFastbootTimeout(stepIndex: 4);
             }
           }
           return;
@@ -505,11 +513,11 @@ class PatchProvider extends ChangeNotifier with SafeChangeNotifierMixin {
           }
         }
         if (deviceProvider.hasFastbootdDevice) {
-          _failFastbootd(deviceProvider, stepIndex: 4);
+          await _failFastbootd(deviceProvider, stepIndex: 4);
           return;
         }
         if (!deviceProvider.hasFastbootDevice) {
-          _failFastbootTimeout(stepIndex: 4);
+          await _failFastbootTimeout(stepIndex: 4);
           return;
         }
       }
@@ -567,7 +575,7 @@ class PatchProvider extends ChangeNotifier with SafeChangeNotifierMixin {
         final isPreWriteSafeFailure =
             classified.category == AppErrorCategory.fastboot &&
             classified.deviceSafe;
-        _failWithError(
+        await _failWithError(
           classified,
           phase: isPreWriteSafeFailure
               ? FlashingPhase.failed
@@ -610,7 +618,7 @@ class PatchProvider extends ChangeNotifier with SafeChangeNotifierMixin {
       await _persistSessionLogs();
       notifyListeners();
     } catch (e) {
-      _failWithError(
+      await _failWithError(
         AppError(
           category: AppErrorCategory.application,
           title: l10n.errTitleUnexpected,
@@ -635,7 +643,7 @@ class PatchProvider extends ChangeNotifier with SafeChangeNotifierMixin {
     final l10n = appL10n;
 
     if (_selectedFilePath == null) {
-      _failWithError(
+      await _failWithError(
         AppError(
           category: AppErrorCategory.file,
           title: l10n.errTitleNoBootSelected,
@@ -677,7 +685,7 @@ class PatchProvider extends ChangeNotifier with SafeChangeNotifierMixin {
         _addLog(LogLevel.warning, warning);
       }
       if (!preflight.passed) {
-        _failWithError(
+        await _failWithError(
           preflight.primaryError ??
               AppError(
                 category: AppErrorCategory.imageValidation,
@@ -725,7 +733,7 @@ class PatchProvider extends ChangeNotifier with SafeChangeNotifierMixin {
         notifyListeners();
         return true;
       } else {
-        _failWithError(
+        await _failWithError(
           AppError(
             category: AppErrorCategory.process,
             title: l10n.errTitlePatchFailed,
@@ -740,7 +748,7 @@ class PatchProvider extends ChangeNotifier with SafeChangeNotifierMixin {
         return false;
       }
     } catch (e) {
-      _failWithError(
+      await _failWithError(
         AppError(
           category: AppErrorCategory.process,
           title: l10n.errTitlePatchFailed,
@@ -803,7 +811,7 @@ class PatchProvider extends ChangeNotifier with SafeChangeNotifierMixin {
     final imagePath = _patchedFilePath;
     final l10n = appL10n;
     if (imagePath == null) {
-      _failWithError(
+      await _failWithError(
         AppError(
           category: AppErrorCategory.file,
           title: l10n.errTitleBootNotFound,
@@ -844,7 +852,7 @@ class PatchProvider extends ChangeNotifier with SafeChangeNotifierMixin {
         _addLog(LogLevel.warning, warning);
       }
       if (!preflight.passed) {
-        _failWithError(
+        await _failWithError(
           preflight.primaryError ??
               AppError(
                 category: AppErrorCategory.imageValidation,
@@ -860,7 +868,7 @@ class PatchProvider extends ChangeNotifier with SafeChangeNotifierMixin {
       }
 
       if (!deviceProvider.hasFastbootDevice) {
-        _failWithError(
+        await _failWithError(
           AppError(
             category: AppErrorCategory.fastboot,
             title: l10n.errTitleNoDevice,
@@ -895,7 +903,7 @@ class PatchProvider extends ChangeNotifier with SafeChangeNotifierMixin {
         final isPreWriteSafeFailure =
             classified.category == AppErrorCategory.fastboot &&
             classified.deviceSafe;
-        _failWithError(
+        await _failWithError(
           classified,
           phase: isPreWriteSafeFailure
               ? FlashingPhase.failed
